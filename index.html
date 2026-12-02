@@ -1,0 +1,3956 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ôn Tập Trắc Nghiệm" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>Ôn Tập Trắc Nghiệm Thông Minh — Active Recall & SRS</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --accent-text: #3730a3;
+
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --success-border: #86efac;
+
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fcd34d;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.12);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --sidebar-w: 256px;
+      --topbar-h: 60px;
+      --bottomnav-h: 64px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --border: #1e293b;
+      --border-strong: #334155;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --accent-text: #a5b4fc;
+
+      --teal: #14b8a6;
+      --teal-soft: rgba(20, 184, 166, 0.15);
+
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.14);
+      --success-border: rgba(34, 197, 94, 0.4);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.4);
+
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --warning-border: rgba(245, 158, 11, 0.4);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ==========================================================================
+       BASE & RESET
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 1rem;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    h1, h2, h3, h4, p { margin: 0; }
+    a { color: var(--accent); text-decoration: none; }
+
+    /* ==========================================================================
+       LAYOUT SHELL
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Desktop Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 30;
+    }
+    .sidebar-brand {
+      height: var(--topbar-h);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sidebar-nav {
+      flex: 1;
+      padding: 14px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 0.94rem;
+      transition: background 0.15s, color 0.15s;
+      min-height: 44px;
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .nav-badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .nav-badge.accent { background: var(--accent-soft); color: var(--accent-text); }
+
+    /* Main Content Wrapper */
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 12px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+    .main-content {
+      padding: 24px 20px 40px;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Mobile Bottom Navigation */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom-nav-inner {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: var(--bottomnav-h);
+    }
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 500;
+      position: relative;
+      min-height: 48px;
+    }
+    .bnav-btn.active { color: var(--accent); font-weight: 600; }
+    .bnav-dot {
+      position: absolute;
+      top: 8px;
+      right: calc(50% - 16px);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main-wrap { margin-left: 0; }
+      .bottom-nav { display: block; }
+      .main-content {
+        padding: 16px 14px calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + 24px);
+      }
+      .topbar { padding: 0 12px; }
+    }
+
+    /* ==========================================================================
+       COMMON COMPONENTS
+       ========================================================================== */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; }
+    .card-subtitle { font-size: 0.875rem; color: var(--text-muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn-outline {
+      background: transparent;
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--accent-soft); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.84rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-neutral { background: var(--bg-subtle); color: var(--text-secondary); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent-text); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; line-height: 1.2; }
+    .kpi-sub { font-size: 0.76rem; color: var(--text-muted); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: var(--radius-full);
+      transition: width 0.25s ease;
+    }
+    .progress-fill.success { background: var(--success); }
+    .progress-fill.warning { background: var(--warning); }
+    .progress-fill.danger { background: var(--danger); }
+
+    .banner {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .banner-accent { background: var(--accent-soft); border-color: rgba(79, 70, 229, 0.25); color: var(--accent-text); }
+    .banner-warning { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); }
+    .banner-success { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+    .banner-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      min-height: 44px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* ==========================================================================
+       PRACTICE & EXAM QUESTION CARD
+       ========================================================================== */
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text-primary); }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .q-text {
+      font-size: 1.12rem;
+      font-weight: 600;
+      line-height: 1.6;
+      margin: 12px 0 18px;
+      color: var(--text-primary);
+    }
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      min-height: 52px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--bg-subtle); }
+    .option-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .option-btn.correct { border-color: var(--success); background: var(--success-soft); }
+    .option-btn.wrong { border-color: var(--danger); background: var(--danger-soft); }
+    .option-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .option-btn.selected .option-key { background: var(--accent); color: #fff; }
+    .option-btn.correct .option-key { background: var(--success); color: #fff; }
+    .option-btn.wrong .option-key { background: var(--danger); color: #fff; }
+    .option-text { flex: 1; font-size: 0.98rem; line-height: 1.5; }
+
+    .explanation-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--accent);
+    }
+    .explanation-box.is-correct { border-left-color: var(--success); background: var(--success-soft); }
+    .explanation-box.is-wrong { border-left-color: var(--danger); background: var(--danger-soft); }
+    .explanation-title { font-weight: 700; margin-bottom: 6px; font-size: 0.95rem; }
+    .explanation-body { font-size: 0.94rem; color: var(--text-primary); line-height: 1.6; }
+
+    .srs-rate-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    @media (max-width: 520px) {
+      .srs-rate-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .srs-btn {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-height: 48px;
+    }
+    .srs-btn:hover { border-color: var(--accent); }
+    .srs-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+
+    /* Palette Grid */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+      gap: 8px;
+    }
+    .pal-cell {
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-weight: 600;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .pal-cell.current { border: 2px solid var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .pal-cell.correct, .pal-cell.answered { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+    .pal-cell.wrong { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .pal-cell.flagged::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    /* ==========================================================================
+       MODAL & TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 600px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body { padding: 18px 20px; overflow-y: auto; }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(var(--bottomnav-h) + 16px);
+      right: 16px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    @media (min-width: 901px) {
+      .toast-wrap { bottom: 20px; }
+    }
+    .toast {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      animation: fadeSlide 0.2s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tables & Lists */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state p { margin-top: 8px; font-size: 0.94rem; }
+
+    .stacked-bar {
+      display: flex;
+      height: 14px;
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      background: var(--bg-subtle);
+      margin: 12px 0;
+    }
+    .chapter-check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .chapter-check-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <span>Học Trắc Nghiệm</span>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title" id="topbar-title">Tổng quan</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btn-theme" title="Chuyển chế độ Sáng/Tối" aria-label="Chuyển chế độ Sáng/Tối"></button>
+          <button class="icon-btn" id="btn-open-data" title="Dữ liệu & Cài đặt" aria-label="Dữ liệu & Cài đặt">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+      <main class="main-content" id="app-main"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Điều hướng di động">
+    <div class="bottom-nav-inner" id="bottom-nav"></div>
+  </nav>
+
+  <!-- Generic Modal (Palette / Confirm) -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="card-title" id="modal-title"></h3>
+        <button class="icon-btn" id="modal-close" aria-label="Đóng">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script>
+    /* ==========================================================================
+       1. EMBEDDED DEFAULT DATASET (VERBATIM — ALL 89 QUESTIONS)
+       ========================================================================== */
+    const DEFAULT_DATASET = {
+  "title": "Bộ câu hỏi ôn tập Ngân hàng bài tập DS01A",
+  "questions": [
+    {
+      "id": 1,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 1. [N] Đặc trưng nào mô tả đúng nhất bản chất của Khoa học dữ liệu?",
+      "options": [
+        {"id": "A", "text": "Là một nhánh con của ngành Công nghệ thông tin"},
+        {"id": "B", "text": "Là tên gọi khác của hoạt động thống kê truyền thống"},
+        {"id": "C", "text": "Là lĩnh vực liên ngành kết hợp thống kê, khoa học máy tính và kiến thức chuyên môn"},
+        {"id": "D", "text": "Là hoạt động lưu trữ dữ liệu quy mô lớn"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Khoa học dữ liệu (Data Science) bản chất là một lĩnh vực liên ngành dựa trên sự giao thoa của 3 trụ cột cốt lõi: Toán - Thống kê, Khoa học máy tính và Kiến thức chuyên môn/nghiệp vụ. Nó không chỉ đơn thuần là thống kê truyền thống hay lưu trữ dữ liệu thông thường mà tập trung vào việc trích xuất tri thức và giá trị từ dữ liệu phục vụ việc ra quyết định.",
+      "status": "verified"
+    },
+    {
+      "id": 2,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 2. [N] Thứ tự đúng của tháp DIKW từ tầng thấp nhất lên tầng cao nhất là:",
+      "options": [
+        {"id": "A", "text": "Data → Information → Knowledge → Wisdom"},
+        {"id": "B", "text": "Information → Data → Knowledge → Wisdom"},
+        {"id": "C", "text": "Data → Knowledge → Information → Wisdom"},
+        {"id": "D", "text": "Wisdom → Knowledge → Information → Data"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Tháp DIKW biểu diễn sự chuyển hóa giá trị của dữ liệu qua các tầng bậc tăng dần: bắt đầu từ Dữ liệu thô (Data), khi được gắn ngữ cảnh sẽ trở thành Thông tin (Information), qua phân tích và nhận diện quy luật trở thành Tri thức (Knowledge), và cao nhất là Trí tuệ (Wisdom) hỗ trợ đưa ra hành động tối ưu.",
+      "status": "verified"
+    },
+    {
+      "id": 3,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 3. [H] “Khách hàng KH00219 gửi tiết kiệm 28,5 triệu đồng ngày 15/03” thuộc tầng nào của tháp DIKW?",
+      "options": [
+        {"id": "A", "text": "Data"},
+        {"id": "B", "text": "Knowledge"},
+        {"id": "C", "text": "Wisdom"},
+        {"id": "D", "text": "Information"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Dữ liệu thô chỉ là những con số và ký hiệu rời rạc (như KH00219, 28.5, 15/03). Khi các con số này được gắn với ngữ cảnh cụ thể giải đáp các câu hỏi ai làm gì, bao nhiêu tiền và vào thời gian nào, chúng đã chuyển hóa thành Thông tin (Information).",
+      "status": "verified"
+    },
+    {
+      "id": 4,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 4. [N] Quan hệ bao hàm nào sau đây là đúng?",
+      "options": [
+        {"id": "A", "text": "Machine Learning ⊃ Artificial Intelligence ⊃ Deep Learning"},
+        {"id": "B", "text": "Artificial Intelligence ⊃ Machine Learning ⊃ Deep Learning"},
+        {"id": "C", "text": "Deep Learning ⊃ Machine Learning ⊃ Artificial Intelligence"},
+        {"id": "D", "text": "Artificial Intelligence ⊃ Deep Learning ⊃ Machine Learning"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Trí tuệ nhân tạo (AI) là lĩnh vực bao quát nhất nghiên cứu máy móc mô phỏng trí tuệ con người. Học máy (Machine Learning) là tập con thuộc AI tập trung vào việc tự học từ dữ liệu. Học sâu (Deep Learning) lại là tập con chuyên sâu của Machine Learning dựa trên kiến trúc mạng nơ-ron sâu nhiều lớp.",
+      "status": "verified"
+    },
+    {
+      "id": 5,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 5. [N] Vị trí nào chịu trách nhiệm chính trong việc xây dựng và vận hành hạ tầng dữ liệu của tổ chức?",
+      "options": [
+        {"id": "A", "text": "Data Analyst"},
+        {"id": "B", "text": "Data Scientist"},
+        {"id": "C", "text": "Data Engineer"},
+        {"id": "D", "text": "BI Analyst"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Kỹ sư dữ liệu (Data Engineer) có nhiệm vụ trọng tâm là thiết kế, xây dựng, tối ưu hóa các đường ống dữ liệu (pipeline), kho dữ liệu (Data Warehouse/Data Lake) và đảm bảo hạ tầng dữ liệu vận hành ổn định, sẵn sàng cho các nhà phân tích và nhà khoa học dữ liệu khai thác.",
+      "status": "verified"
+    },
+    {
+      "id": 6,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 6. [H] Khác biệt cốt lõi giữa Data Analyst và Data Scientist nằm ở chỗ:",
+      "options": [
+        {"id": "A", "text": "Data Analyst làm việc với dữ liệu lớn, Data Scientist làm việc với dữ liệu nhỏ"},
+        {"id": "B", "text": "Data Analyst mô tả những gì đã xảy ra, Data Scientist dự báo những gì sẽ xảy ra"},
+        {"id": "C", "text": "Data Analyst không cần hiểu nghiệp vụ, Data Scientist thì cần"},
+        {"id": "D", "text": "Data Analyst chỉ làm báo cáo tài chính"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Data Analyst chủ yếu tập trung vào phân tích mô tả và chẩn đoán dữ liệu lịch sử để tìm hiểu chuyện gì đã xảy ra và tại sao. Ngược lại, Data Scientist ứng dụng toán cao cấp, thống kê nâng cao và học máy để xây dựng mô hình dự báo tương lai và tối ưu hóa quyết định.",
+      "status": "verified"
+    },
+    {
+      "id": 7,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 7. [V] Một ngân hàng muốn nhận diện giao dịch thẻ bất thường ngay tại thời điểm phát sinh. Đây là ứng dụng nào của Khoa học dữ liệu?",
+      "options": [
+        {"id": "A", "text": "Phát hiện gian lận"},
+        {"id": "B", "text": "Phân khúc khách hàng"},
+        {"id": "C", "text": "Chấm điểm tín dụng"},
+        {"id": "D", "text": "Dự báo khách hàng rời bỏ"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Việc quét và nhận diện các giao dịch có hành vi bất thường (về vị trí, tần suất, số tiền) theo thời gian thực nhằm kịp thời ngăn chặn tổn thất tài chính là bài toán kinh điển của phát hiện gian lận (fraud detection) trong ngân hàng.",
+      "status": "verified"
+    },
+    {
+      "id": 8,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 8. [H] Kỹ năng nào thuộc nhóm kỹ năng mềm của một nhà khoa học dữ liệu?",
+      "options": [
+        {"id": "A", "text": "Kể chuyện bằng dữ liệu và truyền đạt kết quả cho bên nghiệp vụ"},
+        {"id": "B", "text": "Viết truy vấn cơ sở dữ liệu"},
+        {"id": "C", "text": "Xây dựng mô hình dự báo"},
+        {"id": "D", "text": "Thiết kế kiến trúc hệ thống"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Kể chuyện bằng dữ liệu (data storytelling), kỹ năng giao tiếp và thuyết trình kết quả phân tích cho các bên kinh doanh/nghiệp vụ là những kỹ năng mềm sống còn. Các kỹ năng còn lại như viết SQL, xây dựng mô hình hay thiết kế kiến trúc đều là kỹ năng kỹ thuật (hard skills).",
+      "status": "verified"
+    },
+    {
+      "id": 9,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 9. [V] Phòng Marketing cần một dashboard theo dõi doanh số thẻ tín dụng theo tuần. Vị trí phù hợp nhất để giao nhiệm vụ này là:",
+      "options": [
+        {"id": "A", "text": "Data Engineer"},
+        {"id": "B", "text": "BI Analyst"},
+        {"id": "C", "text": "Data Architect"},
+        {"id": "D", "text": "Chief Data Officer"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Chuyên viên phân tích kinh doanh thông minh (BI Analyst) phụ trách thiết kế báo cáo, trực quan hóa dữ liệu và xây dựng các bảng điều khiển (dashboard) theo dõi chỉ số hiệu suất định kỳ (KPI) phục vụ các phòng ban nghiệp vụ như Marketing hay Bán hàng.",
+      "status": "verified"
+    },
+    {
+      "id": 10,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 10. [N] Giai đoạn đầu tiên của CRISP-DM là:",
+      "options": [
+        {"id": "A", "text": "Business Understanding — Hiểu bài toán kinh doanh"},
+        {"id": "B", "text": "Data Understanding — Khảo sát dữ liệu"},
+        {"id": "C", "text": "Data Preparation — Chuẩn bị dữ liệu"},
+        {"id": "D", "text": "Modeling — Mô hình hóa"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "CRISP-DM luôn bắt đầu từ Business Understanding (Thấu hiểu nghiệp vụ/kinh doanh). Bước này giúp xác định mục tiêu của tổ chức, tiêu chí đánh giá thành công của dự án trước khi tiến hành thu thập và khảo sát dữ liệu.",
+      "status": "verified"
+    },
+    {
+      "id": 11,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 11. [H] Trong một dự án Khoa học dữ liệu thực tế, giai đoạn nào thường chiếm nhiều thời gian nhất?",
+      "options": [
+        {"id": "A", "text": "Business Understanding"},
+        {"id": "B", "text": "Modeling"},
+        {"id": "C", "text": "Data Preparation"},
+        {"id": "D", "text": "Deployment"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Giai đoạn chuẩn bị dữ liệu (Data Preparation) thường ngốn từ 60% đến 80% thời lượng dự án thực tế. Dữ liệu thực tế thường bị bẩn, thiếu khuyết, ngoại lai và phân tán ở nhiều nguồn khác nhau, đòi hỏi nhiều công sức làm sạch, chuẩn hóa và kỹ nghệ đặc trưng.",
+      "status": "verified"
+    },
+    {
+      "id": 12,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 12. [H] Đặc điểm nào sau đây là đúng về CRISP-DM?",
+      "options": [
+        {"id": "A", "text": "Là quy trình tuyến tính, không được quay lui"},
+        {"id": "B", "text": "Là quy trình lặp, cho phép quay lại giai đoạn trước khi cần"},
+        {"id": "C", "text": "Kết thúc ngay sau giai đoạn Modeling"},
+        {"id": "D", "text": "Chỉ áp dụng cho dự án quy mô lớn"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "CRISP-DM là một quy trình lặp tuần hoàn chứ không phải thác nước cố định. Trong quá trình thực hiện, các phát hiện ở bước sau (như Đánh giá hay Mô hình hóa) thường thúc đẩy nhóm dự án quay lại các bước trước (như Thấu hiểu dữ liệu hay Chuẩn bị dữ liệu) để cải thiện.",
+      "status": "verified"
+    },
+    {
+      "id": 13,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 13. [H] CRISP-DM là quy trình chuẩn được xây dựng cho các dự án khai phá dữ liệu trong doanh nghiệp, còn OSEMN là mô hình mô tả trình tự các thao tác xử lý dữ liệu. Khác biệt rõ nhất giữa hai mô hình là:",
+      "options": [
+        {"id": "A", "text": "OSEMN có bước triển khai riêng, CRISP-DM thì không"},
+        {"id": "B", "text": "OSEMN có 6 bước, CRISP-DM có 5 bước"},
+        {"id": "C", "text": "CRISP-DM chỉ dùng trong học thuật"},
+        {"id": "D", "text": "CRISP-DM bắt đầu từ hiểu bài toán kinh doanh, OSEMN bắt đầu từ thu thập dữ liệu"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Khác biệt căn bản là CRISP-DM định hướng doanh nghiệp, đặt mục tiêu kinh doanh lên trước hết qua bước Business Understanding. Trong khi đó, mô hình OSEMN tập trung trực tiếp vào chuỗi kỹ thuật dữ liệu bắt đầu ngay từ bước Obtain (thu thập dữ liệu).",
+      "status": "verified"
+    },
+    {
+      "id": 14,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 14. [H] Biến “Xếp hạng tín nhiệm: AAA, AA, A, BBB, BB” thuộc thang đo nào?",
+      "options": [
+        {"id": "A", "text": "Định danh (Nominal)"},
+        {"id": "B", "text": "Thứ bậc (Ordinal)"},
+        {"id": "C", "text": "Khoảng (Interval)"},
+        {"id": "D", "text": "Tỉ lệ (Ratio)"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Thang đo thứ bậc (Ordinal) thể hiện các giá trị có quan hệ thứ tự rõ ràng về mức độ rủi ro tín nhiệm (AAA uy tín hơn AA, AA uy tín hơn A...). Tuy nhiên, khoảng cách toán học giữa các bậc thứ hạng không bằng nhau, do đó không phải thang đo khoảng hay tỉ lệ.",
+      "status": "verified"
+    },
+    {
+      "id": 15,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 15. [V] Tiêu chí phân biệt rõ nhất giữa thang đo khoảng và thang đo tỉ lệ là:",
+      "options": [
+        {"id": "A", "text": "Thang khoảng có thứ tự, thang tỉ lệ thì không"},
+        {"id": "B", "text": "Thang khoảng chỉ dùng cho dữ liệu định tính"},
+        {"id": "C", "text": "Thang tỉ lệ có gốc 0 tuyệt đối, thang khoảng có gốc 0 quy ước"},
+        {"id": "D", "text": "Thang tỉ lệ không tính được trung bình"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Điểm khác biệt cốt lõi là gốc số 0. Thang đo tỉ lệ có gốc 0 tuyệt đối mang ý nghĩa không tồn tại đại lượng đó (như thu nhập = 0, khoảng cách = 0), cho phép so sánh tỉ số (gấp mấy lần). Thang đo khoảng chỉ có gốc 0 quy ước (như 0°C vẫn có nhiệt độ), không thể tính tỉ số.",
+      "status": "verified"
+    },
+    {
+      "id": 16,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 16. [N] Biến “Chi nhánh giao dịch: Hoàn Kiếm, Đống Đa, Cầu Giấy” thuộc thang đo:",
+      "options": [
+        {"id": "A", "text": "Định danh"},
+        {"id": "B", "text": "Thứ bậc"},
+        {"id": "C", "text": "Khoảng"},
+        {"id": "D", "text": "Tỉ lệ"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Biến tên chi nhánh chỉ dùng để phân loại đối tượng thành các nhóm riêng biệt, không có quan hệ thứ tự hơn kém và không đo lường định lượng được, do đó thuộc thang đo định danh (Nominal).",
+      "status": "verified"
+    },
+    {
+      "id": 17,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 17. [N] Theo ước tính phổ biến, dữ liệu phi cấu trúc chiếm khoảng bao nhiêu phần trăm tổng dữ liệu của doanh nghiệp?",
+      "options": [
+        {"id": "A", "text": "20%"},
+        {"id": "B", "text": "40%"},
+        {"id": "C", "text": "60%"},
+        {"id": "D", "text": "80%"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Theo các báo cáo và nghiên cứu công nghệ phổ biến (như Gartner, IDC), khoảng 80% tổng khối lượng dữ liệu trong doanh nghiệp tồn tại dưới dạng phi cấu trúc như tài liệu văn bản, email, ghi âm tổng đài, hình ảnh và video.",
+      "status": "verified"
+    },
+    {
+      "id": 18,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 18. [H] Một tệp dữ liệu có gắn thẻ và khóa nhưng không tổ chức thành bảng hàng–cột cố định được xếp vào loại:",
+      "options": [
+        {"id": "A", "text": "Có cấu trúc"},
+        {"id": "B", "text": "Bán cấu trúc"},
+        {"id": "C", "text": "Phi cấu trúc"},
+        {"id": "D", "text": "Không thuộc loại nào"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Dữ liệu bán cấu trúc (Semi-structured data) như JSON, XML hoặc NoSQL chứa các thẻ (tag) hoặc cặp khóa–giá trị phân cấp linh hoạt, giúp máy tính phân tách nội dung mà không cần ép buộc theo lược đồ hàng - cột cố định như CSDL quan hệ.",
+      "status": "verified"
+    },
+    {
+      "id": 19,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 19. [N] Dữ liệu nào sau đây là dữ liệu sơ cấp đối với ngân hàng?",
+      "options": [
+        {"id": "A", "text": "Số liệu lạm phát công bố bởi Tổng cục Thống kê"},
+        {"id": "B", "text": "Báo cáo ngành mua lại từ công ty nghiên cứu thị trường"},
+        {"id": "C", "text": "Kết quả khảo sát mức độ hài lòng do chính ngân hàng tổ chức"},
+        {"id": "D", "text": "Bộ dữ liệu tải về từ một kho dữ liệu mở"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Dữ liệu sơ cấp (Primary data) là dữ liệu do chính tổ chức trực tiếp thiết kế, triển khai thu thập từ nguồn gốc phục vụ mục đích nghiên cứu cụ thể của mình. Các phương án còn lại là dữ liệu thứ cấp do bên thứ ba thu thập hoặc công bố.",
+      "status": "verified"
+    },
+    {
+      "id": 20,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 20. [H] So với việc tự động bóc tách dữ liệu từ trang web, việc thu thập dữ liệu qua kênh chia sẻ chính thức của bên cung cấp có ưu điểm chính là:",
+      "options": [
+        {"id": "A", "text": "Là kênh chính thống, có kiểm soát và ít rủi ro pháp lý hơn"},
+        {"id": "B", "text": "Luôn miễn phí"},
+        {"id": "C", "text": "Thu được nhiều dữ liệu hơn trong mọi trường hợp"},
+        {"id": "D", "text": "Không cần kết nối Internet"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Thu thập dữ liệu qua API hoặc thỏa thuận chia sẻ chính thức đảm bảo tính pháp lý, tuân thủ điều khoản sử dụng, hạn chế nguy cơ bị chặn truy cập và dữ liệu có cấu trúc ổn định, tin cậy hơn so với việc tự động cào/bóc tách web (web scraping).",
+      "status": "verified"
+    },
+    {
+      "id": 21,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 21. [H] Một bảng dữ liệu khách hàng có 15% số dòng bị trống ở cột thu nhập. Vấn đề này thuộc chiều chất lượng dữ liệu nào?",
+      "options": [
+        {"id": "A", "text": "Accuracy — Chính xác"},
+        {"id": "B", "text": "Timeliness — Kịp thời"},
+        {"id": "C", "text": "Uniqueness — Không trùng lặp"},
+        {"id": "D", "text": "Completeness — Đầy đủ"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Tính đầy đủ (Completeness) phản ánh mức độ đáp ứng đầy đủ dữ liệu tại các trường thông tin bắt buộc. Việc có các ô trống hoặc bị khuyết thiếu giá trị ở cột thu nhập vi phạm trực tiếp tiêu chuẩn đầy đủ của tập dữ liệu.",
+      "status": "verified"
+    },
+    {
+      "id": 22,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 22. [V] Khi phát hiện một giao dịch có giá trị lớn bất thường trong tập dữ liệu, cách xử lý phù hợp nhất là:",
+      "options": [
+        {"id": "A", "text": "Xóa ngay vì đó chắc chắn là lỗi nhập liệu"},
+        {"id": "B", "text": "Thay bằng giá trị trung bình của cột"},
+        {"id": "C", "text": "Kiểm tra nguyên nhân trước khi quyết định, vì có thể là tín hiệu gian lận quan trọng"},
+        {"id": "D", "text": "Bỏ qua toàn bộ cột chứa giá trị đó"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Trong lĩnh vực tài chính, giá trị ngoại lai không hẳn là lỗi kỹ thuật mà có thể phản ánh một giao dịch của khách hàng VIP hoặc là hành vi gian lận cần cảnh báo. Việc tự ý xóa hay điền giá trị trung bình sẽ làm mất tín hiệu rủi ro quan trọng.",
+      "status": "verified"
+    },
+    {
+      "id": 23,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 23. [H] Kỹ thuật thay thế giá trị thiếu bằng trung bình, trung vị hoặc mốt của cột được gọi là:",
+      "options": [
+        {"id": "A", "text": "Điền khuyết (imputation)"},
+        {"id": "B", "text": "Chuẩn hóa (normalization)"},
+        {"id": "C", "text": "Tổng hợp (aggregation)"},
+        {"id": "D", "text": "Rời rạc hóa (discretization)"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Kỹ thuật điền khuyết (Imputation) là phương pháp gán hoặc thay thế các ô dữ liệu bị thiếu bằng một giá trị thống kê hợp lý (như mean, median, mode hoặc giá trị từ mô hình dự báo) để tránh phải loại bỏ cả bản ghi.",
+      "status": "verified"
+    },
+    {
+      "id": 24,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 24. [H] Tập dữ liệu phát hiện gian lận trong đó chỉ 0,5% giao dịch là gian lận được gọi là dữ liệu:",
+      "options": [
+        {"id": "A", "text": "Phi cấu trúc"},
+        {"id": "B", "text": "Thiếu hụt"},
+        {"id": "C", "text": "Trùng lặp"},
+        {"id": "D", "text": "Mất cân bằng"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Dữ liệu mất cân bằng (Imbalanced data) xảy ra khi có sự chênh lệch áp đảo giữa số lượng quan sát của các lớp (99,5% giao dịch hợp lệ so với 0,5% giao dịch gian lận). Tình trạng này đòi hỏi các kỹ thuật lấy mẫu hoặc hàm mất mát đặc thù khi huấn luyện mô hình.",
+      "status": "verified"
+    },
+    {
+      "id": 25,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 25. [N] Phân tích mô tả (descriptive analytics) trả lời câu hỏi nào?",
+      "options": [
+        {"id": "A", "text": "Vì sao chuyện đó xảy ra?"},
+        {"id": "B", "text": "Chuyện gì đã xảy ra?"},
+        {"id": "C", "text": "Chuyện gì sẽ xảy ra?"},
+        {"id": "D", "text": "Chúng ta nên làm gì?"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Phân tích mô tả (Descriptive analytics) tóm tắt dữ liệu lịch sử để trả lời câu hỏi 'Chuyện gì đã xảy ra?'. Câu 'Vì sao xảy ra?' thuộc phân tích chẩn đoán, 'Chuyện gì sẽ xảy ra?' thuộc phân tích dự đoán và 'Nên làm gì?' thuộc phân tích khuyến nghị.",
+      "status": "verified"
+    },
+    {
+      "id": 26,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 26. [H] Cấp độ phân tích nào có giá trị cao nhất nhưng cũng khó thực hiện nhất?",
+      "options": [
+        {"id": "A", "text": "Mô tả (Descriptive)"},
+        {"id": "B", "text": "Chẩn đoán (Diagnostic)"},
+        {"id": "C", "text": "Dự đoán (Predictive)"},
+        {"id": "D", "text": "Khuyến nghị (Prescriptive)"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Theo mô hình Gartner, phân tích khuyến nghị (Prescriptive analytics) đứng ở đỉnh cao nhất: nó kết hợp kết quả dự đoán với thuật toán tối ưu hóa để đề xuất hành động tối ưu cho doanh nghiệp, mang lại giá trị cao nhất nhưng độ phức tạp công nghệ cũng lớn nhất.",
+      "status": "verified"
+    },
+    {
+      "id": 27,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 27. [V] “Hệ thống đề xuất nên tăng hạn mức cho nhóm khách hàng có điểm tín dụng trên 750 và siết điều kiện với nhóm dưới 600” thuộc cấp độ phân tích nào?",
+      "options": [
+        {"id": "A", "text": "Mô tả"},
+        {"id": "B", "text": "Chẩn đoán"},
+        {"id": "C", "text": "Khuyến nghị"},
+        {"id": "D", "text": "Dự đoán"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Phát biểu trực tiếp chỉ ra quyết định hành động tối ưu cần thực hiện ('nên tăng...', 'siết điều kiện...'), thay vì chỉ dừng lại ở việc dự báo rủi ro, do đó thuộc cấp độ phân tích khuyến nghị (Prescriptive analytics).",
+      "status": "verified"
+    },
+    {
+      "id": 28,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 28. [V] Với dữ liệu thu nhập khách hàng có phân phối lệch phải mạnh, đại lượng nào phản ánh mức thu nhập điển hình tốt hơn?",
+      "options": [
+        {"id": "A", "text": "Trung vị, vì ít chịu ảnh hưởng của giá trị ngoại lai"},
+        {"id": "B", "text": "Trung bình, vì dùng hết dữ liệu"},
+        {"id": "C", "text": "Khoảng biến thiên"},
+        {"id": "D", "text": "Phương sai"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Khi dữ liệu phân phối lệch phải mạnh (có một số ít người thu nhập siêu cao), trung bình cộng bị kéo lệch lên rất lớn và không còn phản ánh đúng số đông. Trung vị (Median) là đại lượng vững chắc không bị kéo lệch bởi các giá trị ngoại lai cực lớn này.",
+      "status": "verified"
+    },
+    {
+      "id": 29,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 29. [V] Một tập dữ liệu có Q1 = 20 và Q3 = 50. Theo quy tắc IQR, giá trị nào sau đây bị coi là ngoại lai?",
+      "options": [
+        {"id": "A", "text": "15"},
+        {"id": "B", "text": "70"},
+        {"id": "C", "text": "85"},
+        {"id": "D", "text": "110"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Ta có IQR = Q3 - Q1 = 50 - 20 = 30. Ngưỡng trên xác định ngoại lai là Q3 + 1.5 * IQR = 50 + 1.5 * 30 = 95. Ngưỡng dưới là Q1 - 1.5 * IQR = 20 - 45 = -25. Trong các phương án, giá trị 110 lớn hơn 95 nên là giá trị ngoại lai.",
+      "status": "verified"
+    },
+    {
+      "id": 30,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 30. [H] Lý do độ lệch chuẩn thường được dùng thay cho phương sai khi diễn giải kết quả là:",
+      "options": [
+        {"id": "A", "text": "Độ lệch chuẩn luôn nhỏ hơn phương sai"},
+        {"id": "B", "text": "Độ lệch chuẩn có cùng đơn vị với dữ liệu gốc"},
+        {"id": "C", "text": "Phương sai không tính được với dữ liệu lớn"},
+        {"id": "D", "text": "Độ lệch chuẩn không bị ảnh hưởng bởi ngoại lai"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Phương sai tính bằng bình phương độ lệch nên có đơn vị là bình phương của đơn vị gốc (ví dụ: triệu đồng bình phương), rất khó diễn giải ý nghĩa thực tế. Độ lệch chuẩn lấy căn bậc hai của phương sai nên cùng đơn vị đo lường với dữ liệu ban đầu.",
+      "status": "verified"
+    },
+    {
+      "id": 31,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 31. [V] Doanh số kem và số vụ đuối nước cùng tăng trong mùa hè. Nhiệt độ ở đây đóng vai trò là:",
+      "options": [
+        {"id": "A", "text": "Biến phụ thuộc"},
+        {"id": "B", "text": "Biến giả"},
+        {"id": "C", "text": "Biến gây nhiễu (confounding variable)"},
+        {"id": "D", "text": "Biến công cụ"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Nhiệt độ mùa hè là một yếu tố thứ ba tác động đồng thời khiến cả việc ăn kem và việc đi bơi tăng lên, tạo ra một mối tương quan giả giữa doanh số kem và số vụ đuối nước. Biến số này được gọi là biến gây nhiễu (confounding variable).",
+      "status": "verified"
+    },
+    {
+      "id": 32,
+      "chapter": "1A. Khái niệm nền tảng và quy trình phân tích",
+      "question": "Câu 32. [H] Hệ số tương quan Pearson bằng 0 giữa hai biến có nghĩa là:",
+      "options": [
+        {"id": "A", "text": "Hai biến không có quan hệ tuyến tính, nhưng vẫn có thể có quan hệ phi tuyến"},
+        {"id": "B", "text": "Hai biến hoàn toàn độc lập với nhau"},
+        {"id": "C", "text": "Một biến là nguyên nhân của biến kia"},
+        {"id": "D", "text": "Dữ liệu bị lỗi"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Hệ số tương quan Pearson chỉ đo lường mức độ chặt chẽ của mối quan hệ tuyến tính thẳng hàng. Do đó, khi r = 0, ta chỉ kết luận hai biến không có quan hệ tuyến tính, chứ không thể suy ra chúng độc lập hoàn toàn vì vẫn có thể tồn tại mối quan hệ phi tuyến (như parabol hình chữ U).",
+      "status": "verified"
+    },
+    {
+      "id": 33,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 33. [N] Dữ liệu lớn (Big Data) được hiểu là:",
+      "options": [
+        {"id": "A", "text": "Tập dữ liệu có dung lượng vượt quá 1 terabyte"},
+        {"id": "B", "text": "Tập dữ liệu có quy mô, tốc độ và độ đa dạng vượt quá khả năng xử lý của các công cụ truyền thống"},
+        {"id": "C", "text": "Mọi dữ liệu thu thập từ Internet"},
+        {"id": "D", "text": "Dữ liệu được lưu trữ phân tán trên nhiều máy chủ"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Dữ liệu lớn (Big Data) không được định nghĩa bằng một con số dung lượng cố định mà được hiểu theo năng lực xử lý: đó là tập dữ liệu có quy mô (Volume), tốc độ phát sinh/xử lý (Velocity) và độ đa dạng định dạng (Variety) vượt quá ngưỡng xử lý của các hệ quản trị CSDL truyền thống.",
+      "status": "verified"
+    },
+    {
+      "id": 34,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 34. [N] Ba chữ V ban đầu của Big Data là:",
+      "options": [
+        {"id": "A", "text": "Volume, Veracity, Value"},
+        {"id": "B", "text": "Variety, Veracity, Visualization"},
+        {"id": "C", "text": "Volume, Velocity, Variety"},
+        {"id": "D", "text": "Velocity, Value, Volatility"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Khái niệm Big Data ban đầu do nhà phân tích Doug Laney (META Group/Gartner) đề xuất vào năm 2001 bao gồm 3 chữ V nền tảng: Volume (Khối lượng dữ liệu cực lớn), Velocity (Tốc độ sinh và truyền dữ liệu cao) và Variety (Đa dạng định dạng từ cấu trúc, bán cấu trúc đến phi cấu trúc).",
+      "status": "verified"
+    },
+    {
+      "id": 35,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 35. [H] Chữ V nào phản ánh mức độ tin cậy và chính xác của dữ liệu?",
+      "options": [
+        {"id": "A", "text": "Veracity"},
+        {"id": "B", "text": "Volume"},
+        {"id": "C", "text": "Velocity"},
+        {"id": "D", "text": "Variety"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Chữ V 'Veracity' đại diện cho tính xác thực, độ tin cậy, mức độ sạch và độ chính xác của dữ liệu. Do dữ liệu lớn thu thập từ nhiều nguồn mở và cảm biến thường có độ nhiễu cao, Veracity là yếu tố then chốt để đảm bảo mô hình phân tích không đưa ra kết luận sai lệch.",
+      "status": "verified"
+    },
+    {
+      "id": 36,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 36. [V] Ngân hàng lưu trữ đồng thời bảng giao dịch, ảnh chụp giấy tờ tùy thân và file ghi âm tổng đài. Đặc trưng Big Data nào được thể hiện rõ nhất?",
+      "options": [
+        {"id": "A", "text": "Volume"},
+        {"id": "B", "text": "Velocity"},
+        {"id": "C", "text": "Value"},
+        {"id": "D", "text": "Variety"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Sự kết hợp đồng thời giữa dữ liệu có cấu trúc (bảng giao dịch quan hệ), dữ liệu phi cấu trúc hình ảnh (ảnh chụp CCCD/hộ chiếu) và âm thanh (file ghi âm cuộc gọi CSKH) là minh chứng điển hình cho đặc trưng Variety (Độ đa dạng về kiểu và định dạng dữ liệu).",
+      "status": "verified"
+    },
+    {
+      "id": 37,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 37. [H] Xét từ góc độ kinh doanh, chữ V nào là quan trọng nhất, vì thiếu nó thì dữ liệu chỉ còn là chi phí?",
+      "options": [
+        {"id": "A", "text": "Volume"},
+        {"id": "B", "text": "Value"},
+        {"id": "C", "text": "Variety"},
+        {"id": "D", "text": "Veracity"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Từ lăng kính kinh doanh, Giá trị (Value) là chữ V cốt lõi nhất. Dù doanh nghiệp có thu thập hàng petabyte dữ liệu với tốc độ cao đến đâu nhưng không thể chuyển hóa thành hiểu biết sâu sắc để tăng doanh thu hoặc cắt giảm rủi ro thì dữ liệu chỉ gây lãng phí chi phí lưu trữ và hạ tầng.",
+      "status": "verified"
+    },
+    {
+      "id": 38,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 38. [V] Hệ thống cần đánh giá rủi ro của từng giao dịch thẻ trong vài chục mili giây để quyết định chặn hay cho qua. Đặc trưng Big Data nào đặt ra thách thức lớn nhất ở đây?",
+      "options": [
+        {"id": "A", "text": "Velocity"},
+        {"id": "B", "text": "Volume"},
+        {"id": "C", "text": "Veracity"},
+        {"id": "D", "text": "Value"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Yêu cầu khắt khe về thời gian phản hồi tức thời (vài chục mili giây) ngay khi quẹt thẻ đặt ra thách thức trực tiếp đối với đặc trưng Velocity (Tốc độ). Hệ thống phải xử lý theo luồng thời gian thực với độ trễ cực thấp thay vì xử lý theo lô định kỳ.",
+      "status": "verified"
+    },
+    {
+      "id": 39,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 39. [H] Phát biểu nào sau đây là SAI khi nói về Big Data?",
+      "options": [
+        {"id": "A", "text": "“Lớn” là khái niệm tương đối theo năng lực công nghệ từng thời kỳ"},
+        {"id": "B", "text": "Big Data bao gồm cả dữ liệu có cấu trúc lẫn phi cấu trúc"},
+        {"id": "C", "text": "Chất lượng dữ liệu vẫn là vấn đề cần kiểm soát với Big Data"},
+        {"id": "D", "text": "Một tập dữ liệu có nhiều dòng thì đương nhiên là Big Data"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Một tập dữ liệu dù có hàng triệu dòng nhưng có cấu trúc bảng đơn giản, đồng nhất và các phần mềm RDBMS truyền thống vẫn xử lý nhanh chóng thì không được coi là Big Data. Big Data đòi hỏi sự kết hợp phức tạp của quy mô, tốc độ phát sinh liên tục và độ phức tạp phi cấu trúc.",
+      "status": "verified"
+    },
+    {
+      "id": 40,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 40. [H] Ứng dụng nào sau đây của Big Data giúp ngân hàng mở rộng tiếp cận tín dụng cho nhóm khách hàng chưa có lịch sử vay?",
+      "options": [
+        {"id": "A", "text": "Dự báo nhu cầu tiền mặt tại máy rút tiền tự động"},
+        {"id": "B", "text": "Chấm điểm tín dụng dựa trên dữ liệu hành vi và dữ liệu thay thế"},
+        {"id": "C", "text": "Lập báo cáo tài chính cuối ngày"},
+        {"id": "D", "text": "Quản lý hồ sơ nhân sự nội bộ"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Với nhóm khách hàng chưa từng vay vốn (thin-file), ngân hàng không có lịch sử tín dụng tại CIC. Nhờ Big Data, ngân hàng khai thác dữ liệu thay thế (alternative data) như cước viễn thông, hóa đơn điện nước, dữ liệu mua sắm thương mại điện tử để chấm điểm tín dụng và mở rộng cho vay tài chính toàn diện.",
+      "status": "verified"
+    },
+    {
+      "id": 41,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 41. [H] Hiện tượng dữ liệu bị phân mảnh và cô lập trong từng phòng ban, không chia sẻ được cho toàn tổ chức, được gọi là:",
+      "options": [
+        {"id": "A", "text": "Dữ liệu thiếu"},
+        {"id": "B", "text": "Dữ liệu mất cân bằng"},
+        {"id": "C", "text": "Ốc đảo dữ liệu (data silo)"},
+        {"id": "D", "text": "Dữ liệu trùng lặp"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Ốc đảo dữ liệu (Data silo) là thuật ngữ mô tả tình trạng các kho dữ liệu bị cô lập, phân mảnh cục bộ trong phạm vi từng phòng ban độc lập. Tình trạng này cản trở việc liên thông dữ liệu, dẫn đến sự thiếu nhất quán và ngăn cản tổ chức xây dựng góc nhìn toàn cảnh về khách hàng.",
+      "status": "verified"
+    },
+    {
+      "id": 42,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 42. [V] Việc chặn giao dịch gian lận ngay khi phát sinh đòi hỏi phương thức xử lý nào?",
+      "options": [
+        {"id": "A", "text": "Xử lý theo luồng, ngay khi dữ liệu đến"},
+        {"id": "B", "text": "Xử lý theo lô vào cuối ngày"},
+        {"id": "C", "text": "Xử lý thủ công định kỳ hằng tuần"},
+        {"id": "D", "text": "Xử lý theo lô vào cuối tháng"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Để chặn kịp thời giao dịch lừa đảo trước khi tiền bị chuyển đi, hệ thống bắt buộc phải áp dụng kiến trúc xử lý theo luồng (Stream processing/Event-driven) để phân tích sự kiện ngay khi vừa phát sinh, thay vì gom lại xử lý theo lô (Batch processing) vào cuối ngày.",
+      "status": "verified"
+    },
+    {
+      "id": 43,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 43. [N] Trí tuệ nhân tạo (AI) được hiểu là:",
+      "options": [
+        {"id": "A", "text": "Phần mềm tự động hóa các thao tác văn phòng lặp lại"},
+        {"id": "B", "text": "Lĩnh vực nghiên cứu cách máy mô phỏng các năng lực trí tuệ của con người"},
+        {"id": "C", "text": "Hệ thống lưu trữ và truy vấn dữ liệu quy mô lớn"},
+        {"id": "D", "text": "Công nghệ kết nối các thiết bị với nhau qua Internet"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Trí tuệ nhân tạo (Artificial Intelligence - AI) là ngành khoa học máy tính nghiên cứu và phát triển các hệ thống máy móc có khả năng mô phỏng các hoạt động trí tuệ của con người, bao gồm năng lực học hỏi, suy luận logic, nhận dạng và tự đưa ra quyết định.",
+      "status": "verified"
+    },
+    {
+      "id": 44,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 44. [H] Theo cách hiểu phổ biến, học máy (Machine Learning) là:",
+      "options": [
+        {"id": "A", "text": "Việc con người dạy máy tính từng quy tắc xử lý một cách tường minh"},
+        {"id": "B", "text": "Quá trình nhập dữ liệu vào hệ thống một cách tự động"},
+        {"id": "C", "text": "Lĩnh vực cho phép hệ thống tự học từ dữ liệu mà không cần được lập trình tường minh từng quy tắc"},
+        {"id": "D", "text": "Phương pháp nén dữ liệu để tiết kiệm dung lượng lưu trữ"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Học máy (Machine Learning) là phân nhánh của AI cho phép hệ thống máy tính tự động học hỏi quy luật, tối ưu hóa mô hình từ dữ liệu thực tế mà không cần con người phải lập trình thủ công từng dòng lệnh quy tắc (rules/if-else) cụ thể.",
+      "status": "verified"
+    },
+    {
+      "id": 45,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 45. [N] Đặc điểm nhận biết của học có giám sát (supervised learning) là:",
+      "options": [
+        {"id": "A", "text": "Dữ liệu huấn luyện đã có nhãn, tức đã biết trước kết quả đúng"},
+        {"id": "B", "text": "Dữ liệu huấn luyện hoàn toàn không có nhãn"},
+        {"id": "C", "text": "Hệ thống học qua cơ chế thưởng và phạt"},
+        {"id": "D", "text": "Không cần dữ liệu huấn luyện"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Học có giám sát (Supervised learning) được đặc trưng bởi việc sử dụng tập dữ liệu huấn luyện đã được gán nhãn kết quả đúng (ground truth). Thuật toán học cách thiết lập mối quan hệ ánh xạ giữa các biến đầu vào và nhãn mục tiêu để dự báo cho dữ liệu mới.",
+      "status": "verified"
+    },
+    {
+      "id": 46,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 46. [H] Phát biểu nào sau đây phản ánh đúng vai trò của dữ liệu đối với một hệ thống trí tuệ nhân tạo?",
+      "options": [
+        {"id": "A", "text": "Dữ liệu chỉ cần nhiều, không cần quan tâm chất lượng"},
+        {"id": "B", "text": "Chất lượng hệ thống phụ thuộc chủ yếu vào phần cứng"},
+        {"id": "C", "text": "Chất lượng và tính đại diện của dữ liệu huấn luyện quyết định chất lượng kết quả"},
+        {"id": "D", "text": "Hệ thống hiện đại có thể tự tạo ra dữ liệu đúng khi dữ liệu đầu vào sai"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Dữ liệu được ví như nhiên liệu vận hành mô hình AI. Nguyên lý 'Garbage In, Garbage Out' chỉ rõ rằng dù thuật toán có tối tân đến đâu nhưng nếu dữ liệu huấn luyện bị thiên lệch, sai lệch hoặc không có tính đại diện thì kết quả đầu ra của hệ thống AI chắc chắn sẽ sai lệch và không đáng tin cậy.",
+      "status": "verified"
+    },
+    {
+      "id": 47,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 47. [H] Ứng dụng nào sau đây của trí tuệ nhân tạo đang phổ biến nhất trong ngành ngân hàng?",
+      "options": [
+        {"id": "A", "text": "Trợ lý ảo và chăm sóc khách hàng tự động"},
+        {"id": "B", "text": "Thiết kế nội thất phòng giao dịch"},
+        {"id": "C", "text": "Quản lý nhân sự theo ca"},
+        {"id": "D", "text": "In ấn tài liệu nội bộ"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Trợ lý ảo, chatbot thông minh và tổng đài tự động ứng dụng xử lý ngôn ngữ tự nhiên (NLP) là nhóm ứng dụng AI tiếp xúc trực tiếp với người dùng đang được triển khai phổ biến và rộng khắp nhất tại hầu hết các ngân hàng hiện nay nhằm hỗ trợ khách hàng 24/7.",
+      "status": "verified"
+    },
+    {
+      "id": 48,
+      "chapter": "1B. Dữ liệu lớn và khái niệm trí tuệ nhân tạo",
+      "question": "Câu 48. [H] Hạn chế nào sau đây là đáng lo ngại nhất khi ngân hàng dùng hệ thống trí tuệ nhân tạo để ra quyết định tín dụng?",
+      "options": [
+        {"id": "A", "text": "Hệ thống cần nhiều điện năng"},
+        {"id": "B", "text": "Hệ thống không hoạt động ngoài giờ hành chính"},
+        {"id": "C", "text": "Hệ thống chỉ chạy được trên máy chủ riêng"},
+        {"id": "D", "text": "Hệ thống khó giải thích được vì sao đưa ra quyết định đó"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Vấn đề 'hộp đen' (Black box) - tức tính khó giải thích của các mô hình học sâu phức tạp - là rủi ro đạo đức và pháp lý lớn nhất. Ngân hàng có nghĩa vụ giải trình minh bạch lý do từ chối khoản vay cho khách hàng và cơ quan thanh tra, do đó việc mô hình không thể giải thích nguyên nhân là rào cản nghiêm trọng.",
+      "status": "verified"
+    },
+    {
+      "id": 49,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 49. [H] Khác biệt cốt lõi giữa Kinh doanh thông minh (BI) và Khoa học dữ liệu nằm ở:",
+      "options": [
+        {"id": "A", "text": "BI chỉ dùng dữ liệu phi cấu trúc"},
+        {"id": "B", "text": "Khoa học dữ liệu không cần dữ liệu lịch sử"},
+        {"id": "C", "text": "BI nhìn về quá khứ và hiện tại, Khoa học dữ liệu hướng tới dự báo tương lai"},
+        {"id": "D", "text": "BI chỉ phục vụ bộ phận tài chính"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Kinh doanh thông minh (BI) tập trung vào việc theo dõi, báo cáo và chẩn đoán tình hình hoạt động trong quá khứ và hiện tại thông qua các dashboard KPI. Ngược lại, Khoa học dữ liệu (Data Science) kết hợp thuật toán máy học và thống kê chuyên sâu để dự báo xu thế tương lai và đưa ra quyết định hành động tối ưu.",
+      "status": "verified"
+    },
+    {
+      "id": 50,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 50. [H] Khi muốn so sánh doanh số giữa 5 chi nhánh trong cùng một tháng, biểu đồ phù hợp nhất là:",
+      "options": [
+        {"id": "A", "text": "Biểu đồ đường"},
+        {"id": "B", "text": "Biểu đồ cột"},
+        {"id": "C", "text": "Biểu đồ phân tán"},
+        {"id": "D", "text": "Biểu đồ tròn"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Biểu đồ cột (Bar/Column chart) là công cụ trực quan hóa tối ưu nhất để mắt người so sánh trực tiếp độ lớn giữa các danh mục độc lập rời rạc (như 5 chi nhánh ngân hàng) tại một mốc thời gian cụ thể.",
+      "status": "verified"
+    },
+    {
+      "id": 51,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 51. [H] Biểu đồ hộp (box plot) hữu ích nhất khi cần:",
+      "options": [
+        {"id": "A", "text": "Thể hiện xu hướng theo thời gian"},
+        {"id": "B", "text": "Thể hiện tỉ trọng các thành phần"},
+        {"id": "C", "text": "Thể hiện quan hệ giữa hai biến số"},
+        {"id": "D", "text": "Thể hiện phân phối và phát hiện giá trị ngoại lai"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Biểu đồ hộp (Box plot) tóm tắt phân phối dữ liệu dựa trên 5 số đo (giá trị tối thiểu, Q1, trung vị, Q3 và tối đa), cho phép người phân tích đánh giá độ lệch, tính đối xứng và nhanh chóng cô lập các điểm ngoại lai (outliers) nằm ngoài râu biểu đồ.",
+      "status": "verified"
+    },
+    {
+      "id": 52,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 52. [V] Một biểu đồ cột có trục tung bắt đầu từ 95 thay vì 0 sẽ gây hệ quả gì?",
+      "options": [
+        {"id": "A", "text": "Phóng đại chênh lệch giữa các cột, gây hiểu sai"},
+        {"id": "B", "text": "Làm biểu đồ dễ đọc hơn"},
+        {"id": "C", "text": "Không ảnh hưởng gì đến cảm nhận của người xem"},
+        {"id": "D", "text": "Làm mất các giá trị ngoại lai"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Khi cắt ngắn trục tung ở biểu đồ cột (bắt đầu từ 95 thay vì 0), tỉ lệ tương quan chiều cao giữa các cột bị sai lệch nghiêm trọng. Một khoảng cách chênh lệch số học rất nhỏ sẽ bị khuếch đại thị giác thành sự chênh lệch khổng lồ, đánh lừa nhận thức của người xem.",
+      "status": "verified"
+    },
+    {
+      "id": 53,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 53. [H] Việc ngân hàng scan toàn bộ hồ sơ giấy thành tệp điện tử là ví dụ của:",
+      "options": [
+        {"id": "A", "text": "Chuyển đổi số"},
+        {"id": "B", "text": "Ứng dụng số (digitalization)"},
+        {"id": "C", "text": "Số hóa (digitization)"},
+        {"id": "D", "text": "Tự động hóa quy trình nghiệp vụ"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Số hóa (Digitization) là quá trình chuyển đổi định dạng của thông tin từ dạng vật lý/tài liệu giấy sang định dạng kỹ thuật số dạng nhị phân 0-1 (như quét file PDF lưu máy tính), chưa làm thay đổi bản chất cách thức vận hành quy trình.",
+      "status": "verified"
+    },
+    {
+      "id": 54,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 54. [V] Việc ngân hàng cho phép khách hàng mở tài khoản hoàn toàn trực tuyến thay vì đến quầy là ví dụ rõ nhất của:",
+      "options": [
+        {"id": "A", "text": "Số hóa"},
+        {"id": "B", "text": "Ứng dụng số (digitalization)"},
+        {"id": "C", "text": "Lưu trữ điện tử"},
+        {"id": "D", "text": "Khai phá dữ liệu"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Ứng dụng số (Digitalization) là việc ứng dụng công nghệ số và dữ liệu đã được số hóa để cải tiến, tự động hóa một quy trình nghiệp vụ cụ thể (quy trình mở tài khoản từ trực tiếp tại quầy chuyển thành eKYC trực tuyến), nâng cao hiệu suất và trải nghiệm khách hàng.",
+      "status": "verified"
+    },
+    {
+      "id": 55,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 55. [H] Chuyển đổi số khác hai khái niệm còn lại ở chỗ nó thay đổi:",
+      "options": [
+        {"id": "A", "text": "Định dạng lưu trữ của dữ liệu"},
+        {"id": "B", "text": "Tốc độ xử lý một quy trình đơn lẻ"},
+        {"id": "C", "text": "Giao diện phần mềm nội bộ"},
+        {"id": "D", "text": "Mô hình kinh doanh, cách tổ chức vận hành và văn hóa doanh nghiệp"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Chuyển đổi số (Digital Transformation) là bước phát triển cao nhất, mang tính chiến lược toàn diện: nó không đơn thuần là áp dụng phần mềm mà tái định hình mô hình kinh doanh, quy trình tạo ra giá trị mới, cách thức tổ chức vận hành và văn hóa làm việc lấy dữ liệu làm trung tâm.",
+      "status": "verified"
+    },
+    {
+      "id": 56,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 56. [H] Rào cản lớn nhất của chuyển đổi số trong hầu hết tổ chức là:",
+      "options": [
+        {"id": "A", "text": "Thiếu máy chủ và thiết bị"},
+        {"id": "B", "text": "Giá phần mềm quá cao"},
+        {"id": "C", "text": "Văn hóa ngại thay đổi và thiếu cam kết của lãnh đạo cấp cao"},
+        {"id": "D", "text": "Thiếu kết nối Internet tốc độ cao"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Chuyển đổi số trước hết là vấn đề chuyển đổi con người và tư duy văn hóa. Sức ỳ tâm lý, thói quen làm việc cũ ngại thay đổi của nhân viên và sự thiếu quyết liệt, thiếu tầm nhìn nhất quán từ lãnh đạo cấp cao luôn là nguyên nhân chính dẫn đến thất bại của các dự án chuyển đổi số.",
+      "status": "verified"
+    },
+    {
+      "id": 57,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 57. [H] Chính phủ số khác Chính phủ điện tử ở điểm cốt lõi nào?",
+      "options": [
+        {"id": "A", "text": "Chính phủ số chỉ phục vụ doanh nghiệp"},
+        {"id": "B", "text": "Chính phủ điện tử không sử dụng Internet"},
+        {"id": "C", "text": "Hai khái niệm hoàn toàn đồng nghĩa"},
+        {"id": "D", "text": "Chính phủ điện tử tin học hóa quy trình đã có, Chính phủ số thiết kế lại cách vận hành dựa trên dữ liệu"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Chính phủ điện tử tập trung 'tin học hóa' đưa các quy trình giấy tờ thủ công sẵn có lên môi trường mạng (Four P: Paper, Process, PC, Provider). Trong khi đó, Chính phủ số tái cấu trúc toàn diện, thiết kế lại dịch vụ công lấy người dân làm trung tâm và ra quyết định chỉ đạo điều hành hoàn toàn dựa trên dữ liệu liên thông.",
+      "status": "verified"
+    },
+    {
+      "id": 58,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 58. [N] Ba trụ cột của Chương trình Chuyển đổi số quốc gia Việt Nam là:",
+      "options": [
+        {"id": "A", "text": "Chính phủ số, Kinh tế số, Xã hội số"},
+        {"id": "B", "text": "Công nghệ số, Dữ liệu số, Nhân lực số"},
+        {"id": "C", "text": "Hạ tầng số, An ninh số, Giáo dục số"},
+        {"id": "D", "text": "Doanh nghiệp số, Ngân hàng số, Thương mại số"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Chương trình Chuyển đổi số quốc gia của Việt Nam được xây dựng trên 3 trụ cột đồng bộ và gắn kết chặt chẽ: Chính phủ số (đổi mới phương thức quản trị công), Kinh tế số (thúc đẩy các ngành sản xuất kinh doanh số) và Xã hội số (hình thành công dân số và xã hội văn minh số).",
+      "status": "verified"
+    },
+    {
+      "id": 59,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 59. [N] Văn bản gốc của Chương trình Chuyển đổi số quốc gia đến năm 2025, định hướng đến năm 2030 là:",
+      "options": [
+        {"id": "A", "text": "Quyết định 06/QĐ-TTg"},
+        {"id": "B", "text": "Quyết định 810/QĐ-NHNN"},
+        {"id": "C", "text": "Quyết định 749/QĐ-TTg"},
+        {"id": "D", "text": "Nghị quyết 57-NQ/TW"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Quyết định số 749/QĐ-TTg được Thủ tướng Chính phủ ký ban hành ngày 03/06/2020 phê duyệt 'Chương trình Chuyển đổi số quốc gia đến năm 2025, định hướng đến năm 2030', đóng vai trò là văn bản khung định hướng chiến lược chuyển đổi số của cả nước.",
+      "status": "verified"
+    },
+    {
+      "id": 60,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 60. [N] Ngày Chuyển đổi số quốc gia của Việt Nam là:",
+      "options": [
+        {"id": "A", "text": "Ngày 01/10"},
+        {"id": "B", "text": "Ngày 10/10"},
+        {"id": "C", "text": "Ngày 20/10"},
+        {"id": "D", "text": "Ngày 01/07"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Theo Quyết định số 505/QĐ-TTg ngày 22/04/2022 của Thủ tướng Chính phủ, ngày 10 tháng 10 hằng năm được chọn là 'Ngày Chuyển đổi số quốc gia' nhằm nâng cao nhận thức của toàn xã hội về vai trò, lợi ích của chuyển đổi số.",
+      "status": "verified"
+    },
+    {
+      "id": 61,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 61. [H] Đề án 06 của Chính phủ gắn liền với sản phẩm số nào của người dân Việt Nam?",
+      "options": [
+        {"id": "A", "text": "Ví điện tử và thanh toán di động"},
+        {"id": "B", "text": "Cổng dịch vụ công của từng tỉnh, thành phố"},
+        {"id": "C", "text": "Hóa đơn điện tử"},
+        {"id": "D", "text": "Ứng dụng định danh điện tử VNeID và căn cước công dân gắn chip"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Đề án 06 (theo Quyết định 06/QĐ-TTg ngày 06/01/2022) về phát triển ứng dụng dữ liệu dân cư, định danh và xác thực điện tử trực tiếp tạo ra hệ sinh thái thẻ Căn cước công dân gắn chip và ứng dụng tài khoản định danh điện tử VNeID cho công dân.",
+      "status": "verified"
+    },
+    {
+      "id": 62,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 62. [N] Kế hoạch chuyển đổi số ngành Ngân hàng đến năm 2025, định hướng đến năm 2030 được ban hành theo:",
+      "options": [
+        {"id": "A", "text": "Quyết định 810/QĐ-NHNN"},
+        {"id": "B", "text": "Quyết định 749/QĐ-TTg"},
+        {"id": "C", "text": "Quyết định 2345/QĐ-NHNN"},
+        {"id": "D", "text": "Quyết định 411/QĐ-TTg"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Ngân hàng Nhà nước Việt Nam đã ban hành Quyết định số 810/QĐ-NHNN ngày 11/05/2021 phê duyệt Kế hoạch chuyển đổi số ngành Ngân hàng đến năm 2025, định hướng đến năm 2030, đưa ngành ngân hàng trở thành một trong những ngành tiên phong chuyển đổi số.",
+      "status": "verified"
+    },
+    {
+      "id": 63,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 63. [H] eKYC trong ngành ngân hàng là:",
+      "options": [
+        {"id": "A", "text": "Hệ thống đánh giá tín nhiệm khách hàng tự động"},
+        {"id": "B", "text": "Công nghệ mã hóa giao dịch điện tử"},
+        {"id": "C", "text": "Quy trình định danh khách hàng bằng phương thức điện tử"},
+        {"id": "D", "text": "Nền tảng chia sẻ dữ liệu với bên thứ ba"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "eKYC (electronic Know Your Customer) là quy trình xác minh và định danh thông tin khách hàng bằng phương thức điện tử trực tuyến thông qua công nghệ nhận diện khuôn mặt, đối chiếu giấy tờ tùy thân (OCR, NFC) mà khách hàng không cần trực tiếp đến quầy giao dịch.",
+      "status": "verified"
+    },
+    {
+      "id": 64,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 64. [H] Dịch vụ công trực tuyến toàn trình là dịch vụ mà người dân:",
+      "options": [
+        {"id": "A", "text": "Chỉ cần tải biểu mẫu về điền rồi nộp trực tiếp tại cơ quan"},
+        {"id": "B", "text": "Thực hiện toàn bộ quy trình trực tuyến, gồm cả nộp hồ sơ, thanh toán và nhận kết quả"},
+        {"id": "C", "text": "Chỉ tra cứu được thông tin về thủ tục hành chính"},
+        {"id": "D", "text": "Phải đến cơ quan ít nhất một lần để xác thực"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Theo quy định pháp luật Việt Nam, dịch vụ công trực tuyến toàn trình bảo đảm cung cấp toàn bộ thông tin về thủ tục hành chính, việc thực hiện và giải quyết thủ tục đều được triển khai trên môi trường mạng từ nộp hồ sơ trực tuyến, thanh toán phí/lệ phí đến nhận kết quả số/bưu điện.",
+      "status": "verified"
+    },
+    {
+      "id": 65,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 65. [H] Quyền cho phép chủ thể dữ liệu yêu cầu tổ chức xóa dữ liệu cá nhân của mình được gọi là:",
+      "options": [
+        {"id": "A", "text": "Quyền di chuyển dữ liệu"},
+        {"id": "B", "text": "Quyền được lãng quên"},
+        {"id": "C", "text": "Quyền hạn chế xử lý"},
+        {"id": "D", "text": "Quyền phản đối xử lý"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Quyền được lãng quên (Right to be forgotten hay Right to erasure) cho phép chủ thể dữ liệu yêu cầu bên kiểm soát/xử lý dữ liệu phải xóa vĩnh viễn dữ liệu cá nhân của mình khi dữ liệu không còn cần thiết cho mục đích ban đầu hoặc khi họ rút lại sự đồng ý.",
+      "status": "verified"
+    },
+    {
+      "id": 66,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 66. [H] Phân biệt đúng giữa ẩn danh hóa và giả danh hóa:",
+      "options": [
+        {"id": "A", "text": "Giả danh hóa không thể khôi phục, ẩn danh hóa thì có"},
+        {"id": "B", "text": "Hai kỹ thuật hoàn toàn giống nhau"},
+        {"id": "C", "text": "Ẩn danh hóa chỉ áp dụng cho dữ liệu tài chính"},
+        {"id": "D", "text": "Ẩn danh hóa không thể khôi phục, giả danh hóa có thể khôi phục nếu giữ khóa"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Ẩn danh hóa (Anonymization) xử lý triệt để loại bỏ danh tính sao cho không thể tái định danh cá nhân bằng bất kỳ biện pháp nào. Giả danh hóa (Pseudonymization) thay thế thông tin định danh bằng mã bí danh (pseudonym) và hoàn toàn có thể khôi phục lại danh tính ban đầu nếu có khóa giải mã riêng biệt.",
+      "status": "verified"
+    },
+    {
+      "id": 67,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 67. [V] Vì sao việc ẩn danh hóa dữ liệu không đảm bảo an toàn tuyệt đối?",
+      "options": [
+        {"id": "A", "text": "Vì ghép nhiều tập dữ liệu ẩn danh có thể giúp tái định danh cá nhân"},
+        {"id": "B", "text": "Vì kỹ thuật ẩn danh hóa luôn làm hỏng dữ liệu"},
+        {"id": "C", "text": "Vì pháp luật không công nhận ẩn danh hóa"},
+        {"id": "D", "text": "Vì ẩn danh hóa chỉ che được tên, không che được số điện thoại"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Ẩn danh hóa không an toàn tuyệt đối do rủi ro tấn công liên kết (Linkage attack): kẻ tấn công có thể ghép nối các thuộc tính bán định danh (như ngày sinh, giới tính, mã bưu chính) từ tập dữ liệu đã ẩn danh với một tập dữ liệu công khai khác để tái định danh chính xác cá nhân.",
+      "status": "verified"
+    },
+    {
+      "id": 68,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 68. [V] Dữ liệu sinh trắc học như vân tay và khuôn mặt được pháp luật Việt Nam xếp vào loại:",
+      "options": [
+        {"id": "A", "text": "Dữ liệu cá nhân cơ bản"},
+        {"id": "B", "text": "Dữ liệu công khai"},
+        {"id": "C", "text": "Dữ liệu cá nhân nhạy cảm"},
+        {"id": "D", "text": "Không thuộc phạm vi điều chỉnh"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Theo pháp luật bảo vệ dữ liệu cá nhân tại Việt Nam, dữ liệu sinh trắc học (vân tay, mống mắt, nhận diện khuôn mặt) là thông tin thuộc tính vật lý sinh học độc nhất, nếu bị lộ lọt sẽ xâm phạm trực tiếp đến quyền riêng tư không thể hoàn tác nên được xếp vào nhóm 'Dữ liệu cá nhân nhạy cảm'.",
+      "status": "verified"
+    },
+    {
+      "id": 69,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 69. [V] Theo pháp luật Việt Nam, thông tin về số tài khoản, số dư và lịch sử giao dịch của khách hàng tại tổ chức tín dụng được xếp vào:",
+      "options": [
+        {"id": "A", "text": "Dữ liệu cá nhân cơ bản"},
+        {"id": "B", "text": "Dữ liệu cá nhân nhạy cảm"},
+        {"id": "C", "text": "Dữ liệu nội bộ doanh nghiệp, không phải dữ liệu cá nhân"},
+        {"id": "D", "text": "Dữ liệu được phép chia sẻ tự do trong ngành"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Thông tin khách hàng của các tổ chức tín dụng, chi nhánh ngân hàng nước ngoài (bao gồm thông tin tài khoản, tiền gửi, tài sản gửi, lịch sử giao dịch) được pháp luật Việt Nam quy định rõ ràng thuộc nhóm 'Dữ liệu cá nhân nhạy cảm' và phải chịu sự bảo vệ nghiêm ngặt nhất.",
+      "status": "verified"
+    },
+    {
+      "id": 70,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 70. [V] Theo pháp luật Việt Nam về bảo vệ dữ liệu cá nhân, phát biểu nào là đúng?",
+      "options": [
+        {"id": "A", "text": "Im lặng hoặc không phản hồi được coi là đồng ý"},
+        {"id": "B", "text": "Chỉ cần thông báo cho chủ thể dữ liệu, không cần xin sự đồng ý"},
+        {"id": "C", "text": "Đồng ý một lần có giá trị cho mọi mục đích xử lý về sau"},
+        {"id": "D", "text": "Sự đồng ý phải rõ ràng, chủ động và theo từng mục đích cụ thể"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Pháp luật quy định sự đồng ý của chủ thể dữ liệu chỉ có hiệu lực khi được đưa ra một cách tự nguyện, rõ ràng, minh thị (chủ động tích chọn) và cụ thể cho từng mục đích xử lý. Việc im lặng hoặc không phản hồi tuyệt đối không được suy diễn là sự đồng ý.",
+      "status": "verified"
+    },
+    {
+      "id": 71,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 71. [N] Từ ngày 01/01/2026, văn bản nào thay thế Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân?",
+      "options": [
+        {"id": "A", "text": "Nghị định 356/2025/NĐ-CP, hướng dẫn thi hành Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15"},
+        {"id": "B", "text": "Luật An ninh mạng 2018"},
+        {"id": "C", "text": "Luật Giao dịch điện tử 2023"},
+        {"id": "D", "text": "Luật Dữ liệu 2024"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Từ ngày 01/01/2026, Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 chính thức có hiệu lực cùng Nghị định 356/2025/NĐ-CP hướng dẫn chi tiết thi hành, thay thế khuôn khổ tạm thời trước đó của Nghị định 13/2023/NĐ-CP.",
+      "status": "verified"
+    },
+    {
+      "id": 72,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 72. [V] Hệ thống đánh giá tín nhiệm được xây dựng trên dữ liệu lịch sử, trong đó phụ nữ từng bị từ chối cho vay nhiều hơn nam giới với cùng hồ sơ. Vấn đề hệ thống gặp phải là:",
+      "options": [
+        {"id": "A", "text": "Thiếu dữ liệu huấn luyện"},
+        {"id": "B", "text": "Lỗi chuẩn hóa dữ liệu"},
+        {"id": "C", "text": "Thiên lệch lịch sử (historical bias)"},
+        {"id": "D", "text": "Dữ liệu bị trùng lặp"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Thiên lệch lịch sử (Historical bias) xảy ra khi dữ liệu quá khứ phản ánh những định kiến bất công đã tồn tại sẵn trong xã hội hoặc quy trình cũ của con người. Mô hình máy học vô tình học lại và duy trì tiếp diễn sự phân biệt đối xử này đối với phụ nữ.",
+      "status": "verified"
+    },
+    {
+      "id": 73,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 73. [V] Ngân hàng chỉ phân tích các hồ sơ vay đã được phê duyệt mà không có dữ liệu về hồ sơ bị từ chối. Loại thiên lệch gặp phải ở đây là:",
+      "options": [
+        {"id": "A", "text": "Thiên lệch đo lường"},
+        {"id": "B", "text": "Thiên lệch sống sót (survivorship bias)"},
+        {"id": "C", "text": "Thiên lệch xác nhận"},
+        {"id": "D", "text": "Thiên lệch nhãn"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Thiên lệch sống sót (Survivorship bias) xuất hiện khi mẫu phân tích chỉ bao gồm những đối tượng đã vượt qua bước sàng lọc ban đầu (hồ sơ vay được duyệt) và loại bỏ hoàn toàn nhóm bị thất bại/từ chối, làm sai lệch góc nhìn về toàn bộ quần thể người nộp đơn.",
+      "status": "verified"
+    },
+    {
+      "id": 74,
+      "chapter": "1C. Phân tích kinh doanh, chuyển đổi số và đạo đức dữ liệu",
+      "question": "Câu 74. [H] Nguyên tắc “giảm thiểu dữ liệu” (data minimization) yêu cầu tổ chức:",
+      "options": [
+        {"id": "A", "text": "Xóa toàn bộ dữ liệu sau mỗi năm"},
+        {"id": "B", "text": "Lưu dữ liệu ở dạng nén để tiết kiệm dung lượng"},
+        {"id": "C", "text": "Hạn chế số nhân viên được tiếp cận dữ liệu"},
+        {"id": "D", "text": "Chỉ thu thập dữ liệu thực sự cần thiết cho mục đích đã nêu"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Nguyên tắc giảm thiểu dữ liệu (Data minimization) - nguyên tắc cơ bản của GDPR và luật bảo vệ dữ liệu cá nhân - yêu cầu bên xử lý chỉ được phép thu thập và lưu trữ lượng dữ liệu giới hạn ở mức thực sự thỏa đáng, thích đáng và cần thiết cho mục đích đã nêu rõ.",
+      "status": "verified"
+    },
+    {
+      "id": 75,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 75. [H] Báo cáo vận hành tháng 9 của một công ty giao nhận ghi: “Toàn hệ thống giao 12.400 kiện hàng, tỉ lệ giao đúng hạn đạt 87%, thời gian giao bình quân 38 phút.” Báo cáo này thuộc cấp độ phân tích nào?",
+      "options": [
+        {"id": "A", "text": "Phân tích mô tả"},
+        {"id": "B", "text": "Phân tích chẩn đoán"},
+        {"id": "C", "text": "Phân tích dự đoán"},
+        {"id": "D", "text": "Phân tích khuyến nghị"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Báo cáo vận hành trên chỉ tổng hợp, cô đọng và phản ánh các chỉ số hoạt động thực tế đã diễn ra trong quá khứ (tháng 9), chưa đi sâu tìm nguyên nhân hay dự đoán tương lai, do đó thuộc cấp độ phân tích mô tả (Descriptive analytics).",
+      "status": "verified"
+    },
+    {
+      "id": 76,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 76. [V] Câu hỏi nào sau đây KHÔNG thuộc phạm vi phân tích mô tả?",
+      "options": [
+        {"id": "A", "text": "Tháng 9, kho Long Biên xuất bao nhiêu kiện hàng?"},
+        {"id": "B", "text": "Tuyến nào có thời gian giao bình quân dài nhất trong quý III?"},
+        {"id": "C", "text": "Vì sao tỉ lệ giao trễ khu vực phía Nam tăng trong tuần qua?"},
+        {"id": "D", "text": "Tỉ lệ đơn hàng bị hoàn trả trong tháng 9 là bao nhiêu?"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Câu hỏi bắt đầu bằng 'Vì sao...' nhằm truy tìm nguyên nhân gốc rễ và cơ chế tác động đằng sau một hiện tượng vận hành, đây là bản chất của phân tích chẩn đoán (Diagnostic analytics) chứ không phải phân tích mô tả.",
+      "status": "verified"
+    },
+    {
+      "id": 77,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 77. [H] Phát biểu nào sau đây mô tả đúng bản chất của phân tích mô tả?",
+      "options": [
+        {"id": "A", "text": "Chỉ ra nguyên nhân dẫn tới hiện tượng quan sát được"},
+        {"id": "B", "text": "Dự báo kết quả vận hành của kỳ tiếp theo"},
+        {"id": "C", "text": "Đề xuất hành động mà doanh nghiệp nên thực hiện"},
+        {"id": "D", "text": "Tóm tắt những gì đã xảy ra bằng các chỉ tiêu thống kê"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Bản chất cốt lõi của phân tích mô tả là sử dụng các đại lượng thống kê (trung bình, trung vị, tần suất, tỉ lệ phần trăm...) và biểu đồ trực quan hóa để cô đọng, tóm tắt và mô tả lại những sự việc, hiện tượng đã diễn ra từ dữ liệu lịch sử.",
+      "status": "verified"
+    },
+    {
+      "id": 78,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 78. [V] Cho mẫu 10 đơn giao trong ca sáng có thời gian giao (phút): Đ01: 25, Đ02: 28, Đ03: 30, Đ04: 32, Đ05: 35, Đ06: 38, Đ07: 40, Đ08: 45, Đ09: 120, Đ10: 180. Trung vị của thời gian giao hàng trong mẫu trên là:",
+      "options": [
+        {"id": "A", "text": "36,5 phút"},
+        {"id": "B", "text": "38,0 phút"},
+        {"id": "C", "text": "45,0 phút"},
+        {"id": "D", "text": "57,3 phút"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Dãy số gồm n = 10 quan sát đã được sắp xếp tăng dần: 25, 28, 30, 32, 35, 38, 40, 45, 120, 180. Trung vị là trung bình cộng của hai giá trị đứng ở chính giữa (vị trí thứ 5 và thứ 6): (35 + 38) / 2 = 36,5 phút.",
+      "status": "verified"
+    },
+    {
+      "id": 79,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 79. [V] Trung bình của mẫu là 57,3 phút, lớn hơn nhiều so với trung vị (36,5 phút). Nguyên nhân là:",
+      "options": [
+        {"id": "A", "text": "Mẫu có quá ít quan sát"},
+        {"id": "B", "text": "Thời gian giao được đo bằng phút thay vì giờ"},
+        {"id": "C", "text": "Trung vị luôn nhỏ hơn trung bình trong mọi tập dữ liệu"},
+        {"id": "D", "text": "Hai đơn giao chậm bất thường kéo giá trị trung bình lên cao"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Trung bình cộng rất nhạy cảm với các điểm ngoại lai. Trong mẫu có 2 đơn hàng gặp sự cố nghiêm trọng giao chậm bất thường (120 phút và 180 phút), chính các giá trị cực lớn này đã kéo mạnh mức trung bình lên 57,3 phút, trong khi phần lớn đơn hàng được giao dưới 45 phút.",
+      "status": "verified"
+    },
+    {
+      "id": 80,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 80. [V] Khoảng biến thiên của thời gian giao hàng trong mẫu là:",
+      "options": [
+        {"id": "A", "text": "36,5 phút"},
+        {"id": "B", "text": "155 phút"},
+        {"id": "C", "text": "57,3 phút"},
+        {"id": "D", "text": "15 phút"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Khoảng biến thiên (Range) đo lường độ chênh lệch tuyệt đối giữa giá trị lớn nhất và giá trị nhỏ nhất trong tập dữ liệu: Range = Max - Min = 180 - 25 = 155 phút.",
+      "status": "verified"
+    },
+    {
+      "id": 81,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 81. [V] Biết Q1 = 30 phút và Q3 = 45 phút. Theo quy tắc 1,5 × IQR, ngưỡng trên để xác định giá trị ngoại lai là:",
+      "options": [
+        {"id": "A", "text": "52,5 phút"},
+        {"id": "B", "text": "67,5 phút"},
+        {"id": "C", "text": "60,0 phút"},
+        {"id": "D", "text": "75,0 phút"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Khoảng tứ phân vị IQR = Q3 - Q1 = 45 - 30 = 15 phút. Ngưỡng trên (Upper fence) để phát hiện giá trị ngoại lai được xác định theo công thức: Q3 + 1,5 * IQR = 45 + 1,5 * 15 = 45 + 22,5 = 67,5 phút.",
+      "status": "verified"
+    },
+    {
+      "id": 82,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 82. [V] Tỉ lệ đơn hàng giao đúng cam kết 45 phút trong mẫu trên là:",
+      "options": [
+        {"id": "A", "text": "80%"},
+        {"id": "B", "text": "70%"},
+        {"id": "C", "text": "90%"},
+        {"id": "D", "text": "75%"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Trong tổng số 10 đơn hàng của mẫu, có 8 đơn hàng (từ Đ01 đến Đ08) có thời gian giao từ 25 đến 45 phút, đáp ứng điều kiện <= 45 phút. Tỉ lệ giao đúng cam kết là 8 / 10 = 80%.",
+      "status": "verified"
+    },
+    {
+      "id": 83,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 83. [H] Biến “Mức độ ưu tiên đơn hàng: Thường — Nhanh — Hỏa tốc” thuộc thang đo nào?",
+      "options": [
+        {"id": "A", "text": "Định danh"},
+        {"id": "B", "text": "Thứ bậc"},
+        {"id": "C", "text": "Khoảng"},
+        {"id": "D", "text": "Tỉ lệ"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Các cấp độ Thường - Nhanh - Hỏa tốc có mối quan hệ thứ bậc rõ ràng về mức độ khẩn cấp (Hỏa tốc > Nhanh > Thường). Tuy nhiên không thể đo lường định lượng khoảng cách số học giữa các cấp độ, do đó đây là thang đo thứ bậc (Ordinal).",
+      "status": "verified"
+    },
+    {
+      "id": 84,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 84. [H] Biến “Mã tuyến giao hàng: T01, T02, T03” thuộc thang đo nào?",
+      "options": [
+        {"id": "A", "text": "Định danh"},
+        {"id": "B", "text": "Thứ bậc"},
+        {"id": "C", "text": "Khoảng"},
+        {"id": "D", "text": "Tỉ lệ"}
+      ],
+      "correct_answers": ["A"],
+      "explanation": "Mã tuyến giao hàng chỉ đóng vai trò là ký hiệu/nhãn định danh để phân biệt giữa các tuyến đường khác nhau, không mang ý nghĩa so sánh hơn kém về độ lớn hay thứ bậc, vì vậy thuộc thang đo định danh (Nominal).",
+      "status": "verified"
+    },
+    {
+      "id": 85,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 85. [H] Để so sánh số kiện hàng giao được của 6 tuyến trong cùng một tháng, biểu đồ phù hợp nhất là:",
+      "options": [
+        {"id": "A", "text": "Biểu đồ đường"},
+        {"id": "B", "text": "Biểu đồ cột"},
+        {"id": "C", "text": "Biểu đồ phân tán"},
+        {"id": "D", "text": "Biểu đồ tròn"}
+      ],
+      "correct_answers": ["B"],
+      "explanation": "Biểu đồ cột (Bar chart) là định dạng chuẩn xác và trực quan nhất để so sánh trực tiếp số lượng kiện hàng rời rạc giữa 6 tuyến vận chuyển độc lập tại cùng một kỳ phân tích.",
+      "status": "verified"
+    },
+    {
+      "id": 86,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 86. [H] Để thể hiện xu hướng sản lượng xuất kho qua 12 tháng, biểu đồ phù hợp nhất là:",
+      "options": [
+        {"id": "A", "text": "Biểu đồ tròn"},
+        {"id": "B", "text": "Biểu đồ hộp"},
+        {"id": "C", "text": "Biểu đồ đường"},
+        {"id": "D", "text": "Biểu đồ phân tán"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Biểu đồ đường (Line chart) là lựa chọn tối ưu khi phân tích dữ liệu dạng chuỗi thời gian liên tục (12 tháng), giúp làm nổi bật xu hướng tăng trưởng, suy giảm cũng như tính mùa vụ của sản lượng xuất kho.",
+      "status": "verified"
+    },
+    {
+      "id": 87,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 87. [V] Để phát hiện những chuyến xe có tỉ lệ lấp đầy tải trọng bất thường so với phần còn lại của đội xe, biểu đồ phù hợp nhất là:",
+      "options": [
+        {"id": "A", "text": "Biểu đồ tròn"},
+        {"id": "B", "text": "Biểu đồ cột"},
+        {"id": "C", "text": "Biểu đồ đường"},
+        {"id": "D", "text": "Biểu đồ hộp"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Biểu đồ hộp (Box plot) thể hiện toàn diện đặc tính phân phối của tỉ lệ lấp đầy và tự động khoanh vùng các điểm ngoại lai bất thường (quá tải hoặc rỗng tải) nằm ngoài ranh giới râu trên và râu dưới.",
+      "status": "verified"
+    },
+    {
+      "id": 88,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 88. [V] Thống kê 400 đơn giao trễ trong tháng theo nguyên nhân: kẹt xe 180 đơn, sai địa chỉ 95 đơn, khách không nhận 60 đơn, thiếu phương tiện 40 đơn, nguyên nhân khác 25 đơn. Hai nguyên nhân hàng đầu chiếm tỉ trọng bao nhiêu trong tổng số đơn giao trễ?",
+      "options": [
+        {"id": "A", "text": "45,0%"},
+        {"id": "B", "text": "56,3%"},
+        {"id": "C", "text": "68,75%"},
+        {"id": "D", "text": "75,0%"}
+      ],
+      "correct_answers": ["C"],
+      "explanation": "Hai nguyên nhân hàng đầu gây giao trễ là kẹt xe (180 đơn) và sai địa chỉ (95 đơn). Tổng số đơn của hai nguyên nhân này là 180 + 95 = 275 đơn. Tỉ trọng chiếm trong tổng số 400 đơn trễ là: 275 / 400 = 0,6875 tương ứng 68,75% (áp dụng nguyên lý Pareto).",
+      "status": "verified"
+    },
+    {
+      "id": 89,
+      "chapter": "1D. Phân tích mô tả trong lĩnh vực logistics",
+      "question": "Câu 89. [V] Từ bảng thống kê mô tả về thời gian giao hàng tháng 9, kết luận nào sau đây KHÔNG rút ra được?",
+      "options": [
+        {"id": "A", "text": "Thời gian giao bình quân của tháng 9"},
+        {"id": "B", "text": "Đơn hàng có thời gian giao dài nhất trong tháng"},
+        {"id": "C", "text": "Tỉ lệ đơn giao đúng cam kết"},
+        {"id": "D", "text": "Nguyên nhân khiến một số đơn bị giao chậm"}
+      ],
+      "correct_answers": ["D"],
+      "explanation": "Thống kê mô tả chỉ tóm lược dữ liệu định lượng (như trung bình, cực đại, tỉ lệ phần trăm) để trả lời chuyện gì đã xảy ra. Nó không cung cấp cơ chế nhân quả để kết luận nguyên nhân vì sao xảy ra tình trạng chậm trễ; việc này đòi hỏi phải tiến hành phân tích chẩn đoán.",
+      "status": "verified"
+    }
+  ]
+};
+
+    /* ==========================================================================
+       2. STORAGE KEYS & APPLICATION STATE
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      DATASET: 'elq_dataset_v1',
+      PROGRESS: 'elq_progress_v1',
+      EXAMS: 'elq_exams_v1',
+      ACTIVITY: 'elq_activity_v1',
+      DAILY: 'elq_daily_v1',
+      SETTINGS: 'elq_settings_v1',
+      PRACTICE_SESSION: 'elq_practice_session_v1',
+      ACTIVE_EXAM: 'elq_active_exam_v1'
+    };
+
+    const state = {
+      view: 'dashboard',
+      dataset: null,
+      progress: {},        // { [qId]: { attempts, correctCount, wrongCount, streak, easeFactor, intervalDays, nextReviewAt, lastReviewedAt, inWrongList, isFavorite, isHard, note, verifiedOverride } }
+      examHistory: [],
+      activity: [],
+      dailyStats: {},      // { 'YYYY-MM-DD': { answered, correct } }
+      settings: { theme: 'light' },
+      practice: {
+        filter: 'all',
+        chapter: '',
+        queue: [],
+        index: 0,
+        selected: [],
+        confirmed: false,
+        lastCorrect: null,
+        selfRated: null,
+        showNote: false
+      },
+      exam: {
+        active: null,      // { questions, answers, flagged, index, startTime, durationSec, remainingSec, scopeLabel }
+        result: null,
+        resultFilter: 'all',
+        timerId: null
+      },
+      bookmarks: {
+        tab: 'favorite',
+        search: '',
+        expandedIds: {}
+      }
+    };
+
+    /* ==========================================================================
+       3. UTILITIES (XSS-SAFE ESCAPING, DATES, TOAST, MODAL)
+       ========================================================================== */
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function openModal(title, bodyHtml, footHtml = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-foot').innerHTML = footHtml;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function safeSave(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (err) {
+        showToast('Không thể lưu dữ liệu (bộ nhớ trình duyệt đầy).');
+      }
+    }
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    /* ==========================================================================
+       4. DATA & SRS ENGINE
+       ========================================================================== */
+    function getQProgress(id) {
+      if (!state.progress[id]) {
+        state.progress[id] = {
+          attempts: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          streak: 0,
+          easeFactor: 2.5,
+          intervalDays: 0,
+          nextReviewAt: 0,
+          lastReviewedAt: 0,
+          inWrongList: false,
+          isFavorite: false,
+          isHard: false,
+          note: '',
+          verifiedOverride: false
+        };
+      }
+      return state.progress[id];
+    }
+
+    function isQuestionVerified(q) {
+      if (q.status !== 'needs_review') return true;
+      return Boolean(state.progress[q.id]?.verifiedOverride);
+    }
+
+    function isExactMatch(selected, correct) {
+      if (!Array.isArray(selected) || !Array.isArray(correct)) return false;
+      if (selected.length !== correct.length) return false;
+      const s = [...selected].sort();
+      const c = [...correct].sort();
+      return s.every((v, i) => v === c[i]);
+    }
+
+    function recordAnswer(q, isCorrect, source = 'practice') {
+      const p = getQProgress(q.id);
+      const now = Date.now();
+      p.attempts += 1;
+      p.lastReviewedAt = now;
+
+      if (isCorrect) {
+        p.correctCount += 1;
+        p.streak += 1;
+        // SRS interval calculation
+        if (p.streak === 1) p.intervalDays = 1;
+        else if (p.streak === 2) p.intervalDays = 3;
+        else p.intervalDays = Math.min(60, Math.round(p.intervalDays * p.easeFactor));
+        p.easeFactor = Math.min(3.0, +(p.easeFactor + 0.08).toFixed(2));
+        // Mastery rule: 2 consecutive right answers removes from mistake queue
+        if (p.inWrongList && p.streak >= 2) {
+          p.inWrongList = false;
+        }
+      } else {
+        p.wrongCount += 1;
+        p.streak = 0;
+        p.intervalDays = 0;
+        p.easeFactor = Math.max(1.3, +(p.easeFactor - 0.2).toFixed(2));
+        p.inWrongList = true;
+      }
+      p.nextReviewAt = now + p.intervalDays * 86400000;
+
+      // Daily stats (only verified questions count toward official daily accuracy)
+      if (isQuestionVerified(q)) {
+        const key = todayKey();
+        if (!state.dailyStats[key]) state.dailyStats[key] = { answered: 0, correct: 0 };
+        state.dailyStats[key].answered += 1;
+        if (isCorrect) state.dailyStats[key].correct += 1;
+        safeSave(STORAGE_KEYS.DAILY, state.dailyStats);
+      }
+
+      if (source === 'practice') {
+        logActivity(`${isCorrect ? 'Trả lời đúng' : 'Trả lời sai'} câu #${q.id} (${q.chapter})`);
+      }
+
+      safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+    }
+
+    function applySrsSelfRating(q, rating) {
+      // rating: 'forgot' | 'hard' | 'good' | 'easy'
+      const p = getQProgress(q.id);
+      const now = Date.now();
+      if (rating === 'forgot') {
+        p.intervalDays = 0;
+        p.streak = 0;
+        p.easeFactor = Math.max(1.3, +(p.easeFactor - 0.25).toFixed(2));
+        p.inWrongList = true;
+      } else if (rating === 'hard') {
+        p.intervalDays = Math.max(1, Math.round((p.intervalDays || 1) * 0.8));
+        p.easeFactor = Math.max(1.3, +(p.easeFactor - 0.1).toFixed(2));
+      } else if (rating === 'good') {
+        p.intervalDays = Math.max(1, Math.round((p.intervalDays || 1) * p.easeFactor));
+      } else if (rating === 'easy') {
+        p.intervalDays = Math.min(90, Math.max(4, Math.round((p.intervalDays || 2) * p.easeFactor * 1.3)));
+        p.easeFactor = Math.min(3.0, +(p.easeFactor + 0.15).toFixed(2));
+      }
+      p.nextReviewAt = now + p.intervalDays * 86400000;
+      safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+    }
+
+    function logActivity(text) {
+      state.activity.unshift({ text, time: Date.now() });
+      if (state.activity.length > 30) state.activity.length = 30;
+      safeSave(STORAGE_KEYS.ACTIVITY, state.activity);
+    }
+
+    function getSmartPriority(q) {
+      const p = state.progress[q.id];
+      const now = Date.now();
+      if (!p || p.attempts === 0) return 50; // Unstudied
+      let score = 0;
+      if (p.inWrongList) score += 100;
+      if (p.nextReviewAt <= now) score += 80;
+      const errRate = p.wrongCount / Math.max(1, p.attempts);
+      score += Math.round(errRate * 60) + Math.min(30, p.wrongCount * 6);
+      if (p.isHard) score += 20;
+      return score;
+    }
+
+    function getSmartBadge(q) {
+      const p = state.progress[q.id];
+      if (!p || p.attempts === 0) return { label: 'Mới', cls: 'badge-accent' };
+      if (p.inWrongList || p.wrongCount >= 2) return { label: 'Hay sai', cls: 'badge-danger' };
+      if (p.nextReviewAt <= Date.now()) return { label: 'Đến hạn ôn', cls: 'badge-warning' };
+      if (p.streak >= 2) return { label: 'Đã nắm vững', cls: 'badge-success' };
+      return { label: 'Đang học', cls: 'badge-neutral' };
+    }
+
+    function getChapters() {
+      const map = new Map();
+      for (const q of state.dataset.questions) {
+        const ch = q.chapter || 'Chưa phân chương';
+        if (!map.has(ch)) map.set(ch, []);
+        map.get(ch).push(q);
+      }
+      return Array.from(map.entries()).map(([name, questions]) => ({ name, questions }));
+    }
+
+    function computeOverviewStats() {
+      const qs = state.dataset.questions;
+      const now = Date.now();
+      let studied = 0, wrongCountList = 0, dueSrs = 0;
+      let officialAttempts = 0, officialCorrect = 0;
+
+      for (const q of qs) {
+        const p = state.progress[q.id];
+        if (p && p.attempts > 0) {
+          studied++;
+          if (p.inWrongList) wrongCountList++;
+          if (p.nextReviewAt <= now) dueSrs++;
+          if (isQuestionVerified(q)) {
+            officialAttempts += p.attempts;
+            officialCorrect += p.correctCount;
+          }
+        }
+      }
+      const accuracy = officialAttempts > 0 ? Math.round((officialCorrect / officialAttempts) * 100) : null;
+      return {
+        total: qs.length,
+        studied,
+        unstudied: qs.length - studied,
+        accuracy,
+        wrongCountList,
+        dueSrs
+      };
+    }
+
+    /* ==========================================================================
+       5. JSON VALIDATOR & IMPORTER
+       ========================================================================== */
+    function validateDatasetJson(rawText) {
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        return { ok: false, error: `Lỗi cú pháp JSON: ${e.message}` };
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return { ok: false, error: 'Dữ liệu gốc phải là một đối tượng JSON ({ ... }).' };
+      }
+      if (!Array.isArray(data.questions) || data.questions.length === 0) {
+        return { ok: false, error: 'Thiếu mảng "questions" hoặc mảng câu hỏi đang rỗng.' };
+      }
+      const seenIds = new Set();
+      let needsReviewCount = 0;
+
+      for (let i = 0; i < data.questions.length; i++) {
+        const q = data.questions[i];
+        const idx = i + 1;
+        if (!q || typeof q !== 'object') {
+          return { ok: false, error: `Phần tử thứ ${idx} trong "questions" không hợp lệ.` };
+        }
+        if (q.id === undefined || q.id === null || q.id === '') {
+          return { ok: false, error: `Câu hỏi thứ ${idx} bị thiếu trường "id".` };
+        }
+        if (seenIds.has(q.id)) {
+          return { ok: false, error: `Trùng lặp "id": ${q.id} tại câu hỏi thứ ${idx}.` };
+        }
+        seenIds.add(q.id);
+
+        if (typeof q.question !== 'string' || !q.question.trim()) {
+          return { ok: false, error: `Câu hỏi id=${q.id} bị thiếu nội dung "question".` };
+        }
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          return { ok: false, error: `Câu hỏi id=${q.id} cần ít nhất 2 phương án trong "options".` };
+        }
+        const optIds = new Set();
+        for (const opt of q.options) {
+          if (!opt || typeof opt.id !== 'string' || typeof opt.text !== 'string') {
+            return { ok: false, error: `Câu hỏi id=${q.id} có phương án không đúng định dạng {id, text}.` };
+          }
+          optIds.add(opt.id);
+        }
+        if (!Array.isArray(q.correct_answers) || q.correct_answers.length === 0) {
+          return { ok: false, error: `Câu hỏi id=${q.id} bị thiếu mảng "correct_answers".` };
+        }
+        for (const ans of q.correct_answers) {
+          if (!optIds.has(ans)) {
+            return { ok: false, error: `Câu hỏi id=${q.id} có đáp án "${ans}" không khớp với bất kỳ phương án nào.` };
+          }
+        }
+        if (q.status === 'needs_review') needsReviewCount++;
+      }
+
+      const normalized = {
+        title: (typeof data.title === 'string' && data.title.trim()) ? data.title.trim() : 'Bộ câu hỏi trắc nghiệm',
+        questions: data.questions.map(q => ({
+          id: q.id,
+          chapter: (typeof q.chapter === 'string' && q.chapter.trim()) ? q.chapter.trim() : 'Chưa phân chương',
+          question: q.question,
+          options: q.options.map(o => ({ id: o.id, text: o.text })),
+          correct_answers: [...q.correct_answers],
+          explanation: typeof q.explanation === 'string' ? q.explanation : '',
+          status: q.status || 'verified'
+        }))
+      };
+
+      return { ok: true, data: normalized, needsReviewCount };
+    }
+
+    function applyImportedDataset(newDataset, needsReviewCount) {
+      let preserved = 0;
+      for (const q of newDataset.questions) {
+        if (state.progress[q.id] && state.progress[q.id].attempts > 0) preserved++;
+      }
+      state.dataset = newDataset;
+      safeSave(STORAGE_KEYS.DATASET, state.dataset);
+      // Reset active practice queue so it reflects new dataset
+      state.practice.queue = [];
+      state.practice.index = 0;
+      safeSave(STORAGE_KEYS.PRACTICE_SESSION, null);
+      logActivity(`Nhập bộ đề mới: "${newDataset.title}" (${newDataset.questions.length} câu)`);
+      renderNav();
+      showToast(`Đã nhập ${newDataset.questions.length} câu hỏi (giữ nguyên tiến độ ${preserved} câu).`);
+      return { total: newDataset.questions.length, preserved, needsReviewCount };
+    }
+
+    /* ==========================================================================
+       6. NAVIGATION & THEME
+       ========================================================================== */
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Tổng quan', short: 'Tổng quan', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>' },
+      { id: 'practice', label: 'Ôn tập', short: 'Ôn tập', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' },
+      { id: 'chapters', label: 'Theo chương', short: 'Chương', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
+      { id: 'exam', label: 'Kiểm tra', short: 'Kiểm tra', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+      { id: 'mistakes', label: 'Ôn câu sai', short: 'Câu sai', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
+      { id: 'bookmarks', label: 'Đánh dấu & Ghi chú', short: 'Đánh dấu', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' },
+      { id: 'stats', label: 'Thống kê', short: 'Thống kê', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' },
+      { id: 'settings', label: 'Dữ liệu & Cài đặt', short: 'Cài đặt', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>' }
+    ];
+
+    function applyTheme(theme) {
+      state.settings.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      safeSave(STORAGE_KEYS.SETTINGS, state.settings);
+      const btn = document.getElementById('btn-theme');
+      btn.innerHTML = theme === 'dark'
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+
+    function renderNav() {
+      const stats = computeOverviewStats();
+      const sNav = document.getElementById('sidebar-nav');
+      sNav.innerHTML = NAV_ITEMS.map(item => {
+        let badge = '';
+        if (item.id === 'mistakes' && stats.wrongCountList > 0) {
+          badge = `<span class="nav-badge danger">${stats.wrongCountList}</span>`;
+        } else if (item.id === 'practice' && stats.dueSrs > 0) {
+          badge = `<span class="nav-badge accent">${stats.dueSrs}</span>`;
+        }
+        return `<button class="nav-item ${state.view === item.id ? 'active' : ''}" data-nav="${item.id}">
+          ${item.icon}<span>${item.label}</span>${badge}
+        </button>`;
+      }).join('');
+
+      // Mobile bottom nav: 5 core items
+      const mobileIds = ['dashboard', 'practice', 'chapters', 'exam', 'stats'];
+      const bNav = document.getElementById('bottom-nav');
+      bNav.innerHTML = mobileIds.map(id => {
+        const item = NAV_ITEMS.find(n => n.id === id);
+        return `<button class="bnav-btn ${state.view === id ? 'active' : ''}" data-nav="${id}">
+          ${item.icon}<span>${item.short}</span>
+        </button>`;
+      }).join('');
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => navigate(btn.dataset.nav));
+      });
+    }
+
+    function navigate(viewId) {
+      state.view = viewId;
+      const item = NAV_ITEMS.find(n => n.id === viewId);
+      document.getElementById('topbar-title').textContent = item ? item.label : 'Ôn Tập';
+      renderNav();
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    /* ==========================================================================
+       7. VIEW ROUTER
+       ========================================================================== */
+    function renderView() {
+      const main = document.getElementById('app-main');
+      switch (state.view) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'practice': renderPractice(main); break;
+        case 'chapters': renderChapters(main); break;
+        case 'exam': renderExam(main); break;
+        case 'mistakes': renderMistakes(main); break;
+        case 'bookmarks': renderBookmarks(main); break;
+        case 'stats': renderStats(main); break;
+        case 'settings': renderSettings(main); break;
+        default: renderDashboard(main);
+      }
+    }
+
+    /* ==========================================================================
+       8. VIEW A: DASHBOARD (TỔNG QUAN)
+       ========================================================================== */
+    function renderDashboard(el) {
+      const stats = computeOverviewStats();
+      const chapters = getChapters();
+      const savedPractice = safeLoad(STORAGE_KEYS.PRACTICE_SESSION, null);
+      const hasActiveExam = Boolean(state.exam.active);
+
+      let resumeBanner = '';
+      if (hasActiveExam) {
+        resumeBanner = `<div class="banner banner-warning">
+          <div><strong>Bài kiểm tra đang dang dở!</strong> Bạn còn ${formatTime(state.exam.active.remainingSec)} để hoàn thành (${state.exam.active.scopeLabel}).</div>
+          <button class="btn btn-primary btn-sm" id="dash-resume-exam">Tiếp tục kiểm tra</button>
+        </div>`;
+      } else if (savedPractice && savedPractice.queue && savedPractice.queue.length > 0) {
+        resumeBanner = `<div class="banner banner-accent">
+          <div><strong>Phiên ôn tập gần nhất:</strong> Câu ${savedPractice.index + 1}/${savedPractice.queue.length}.</div>
+          <button class="btn btn-primary btn-sm" id="dash-resume-practice">Tiếp tục ngay</button>
+        </div>`;
+      }
+
+      const chapterRows = chapters.map(ch => {
+        let studied = 0, attempts = 0, correct = 0;
+        for (const q of ch.questions) {
+          const p = state.progress[q.id];
+          if (p && p.attempts > 0) {
+            studied++;
+            if (isQuestionVerified(q)) {
+              attempts += p.attempts;
+              correct += p.correctCount;
+            }
+          }
+        }
+        const pct = Math.round((studied / ch.questions.length) * 100);
+        const acc = attempts > 0 ? Math.round((correct / attempts) * 100) + '%' : '—';
+        return `<div style="padding:12px 0; border-bottom:1px solid var(--border);">
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong style="font-size:0.94rem;">${esc(ch.name)}</strong>
+            <span class="card-subtitle">${studied}/${ch.questions.length} câu • Chính xác: <strong>${acc}</strong></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+
+      const activityHtml = state.activity.length === 0
+        ? `<div class="empty-state" style="padding:24px 10px;"><p>Chưa có hoạt động học tập nào. Hãy bắt đầu ôn tập ngay!</p></div>`
+        : state.activity.slice(0, 8).map(a => `
+          <div class="row-between" style="padding:9px 0; border-bottom:1px solid var(--border); font-size:0.9rem;">
+            <span>${esc(a.text)}</span>
+            <span class="card-subtitle" style="font-size:0.8rem;">${formatDateTime(a.time)}</span>
+          </div>`).join('');
+
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <span class="badge badge-accent" style="margin-bottom:6px;">Bộ câu hỏi hiện tại</span>
+              <h2 style="font-size:1.25rem; font-weight:800;">${esc(state.dataset.title)}</h2>
+              <p class="card-subtitle" style="margin-top:4px;">${stats.total} câu hỏi • ${chapters.length} chương • Lưu trữ cục bộ 100% ngoại tuyến</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="dash-import-btn">Nhập JSON mới</button>
+          </div>
+        </div>
+
+        ${resumeBanner}
+
+        <div class="grid-kpi">
+          <div class="kpi-card"><span class="kpi-label">Tổng số câu hỏi</span><span class="kpi-val">${stats.total}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Đã học</span><span class="kpi-val" style="color:var(--accent)">${stats.studied}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Chưa học</span><span class="kpi-val">${stats.unstudied}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Tỷ lệ chính xác</span><span class="kpi-val" style="color:var(--success)">${stats.accuracy !== null ? stats.accuracy + '%' : '—'}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Câu sai cần ôn</span><span class="kpi-val" style="color:var(--danger)">${stats.wrongCountList}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Đến hạn ôn SRS</span><span class="kpi-val" style="color:var(--warning)">${stats.dueSrs}</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Bắt đầu nhanh</h3></div>
+          <div class="row">
+            <button class="btn btn-primary" id="ql-continue">Tiếp tục học</button>
+            <button class="btn btn-outline" id="ql-srs">Ôn thông minh (SRS)</button>
+            <button class="btn btn-danger-soft" id="ql-wrong">Ôn câu sai (${stats.wrongCountList})</button>
+            <button class="btn btn-secondary" id="ql-exam">Tạo bài kiểm tra</button>
+            <button class="btn btn-secondary" id="ql-bookmarks">Đánh dấu & Ghi chú</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Tiến độ theo chương</h3>
+            <button class="btn btn-secondary btn-sm" id="dash-go-chapters">Xem chi tiết</button>
+          </div>
+          ${chapterRows}
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Hoạt động học tập gần đây</h3></div>
+          ${activityHtml}
+        </div>
+      </div>`;
+
+      document.getElementById('dash-import-btn')?.addEventListener('click', () => navigate('settings'));
+      document.getElementById('dash-go-chapters')?.addEventListener('click', () => navigate('chapters'));
+      document.getElementById('dash-resume-exam')?.addEventListener('click', () => navigate('exam'));
+      document.getElementById('dash-resume-practice')?.addEventListener('click', () => {
+        restorePracticeSession();
+        navigate('practice');
+      });
+      document.getElementById('ql-continue')?.addEventListener('click', () => {
+        if (!restorePracticeSession()) startPractice('all');
+        navigate('practice');
+      });
+      document.getElementById('ql-srs')?.addEventListener('click', () => { startPractice('srs'); navigate('practice'); });
+      document.getElementById('ql-wrong')?.addEventListener('click', () => navigate('mistakes'));
+      document.getElementById('ql-exam')?.addEventListener('click', () => navigate('exam'));
+      document.getElementById('ql-bookmarks')?.addEventListener('click', () => navigate('bookmarks'));
+    }
+
+    /* ==========================================================================
+       9. VIEW B: PRACTICE MODE (ÔN TẬP CHỦ ĐỘNG + SRS)
+       ========================================================================== */
+    function buildPracticeQueue(filter, chapter = '') {
+      let list = [...state.dataset.questions];
+      if (chapter) {
+        list = list.filter(q => q.chapter === chapter);
+      }
+      if (filter === 'srs') {
+        list.sort((a, b) => getSmartPriority(b) - getSmartPriority(a));
+      } else if (filter === 'unstudied') {
+        list = list.filter(q => !state.progress[q.id] || state.progress[q.id].attempts === 0);
+      } else if (filter === 'wrong') {
+        list = list.filter(q => state.progress[q.id]?.inWrongList);
+        list.sort((a, b) => (state.progress[b.id]?.wrongCount || 0) - (state.progress[a.id]?.wrongCount || 0));
+      } else if (filter === 'favorite') {
+        list = list.filter(q => state.progress[q.id]?.isFavorite);
+      } else if (filter === 'hard') {
+        list = list.filter(q => state.progress[q.id]?.isHard);
+      } else if (filter === 'needs_review') {
+        list = list.filter(q => q.status === 'needs_review');
+      }
+      return list.map(q => q.id);
+    }
+
+    function startPractice(filter = 'all', chapter = '', startQId = null) {
+      const queue = buildPracticeQueue(filter, chapter);
+      let idx = 0;
+      if (startQId !== null) {
+        const found = queue.indexOf(startQId);
+        if (found >= 0) idx = found;
+      }
+      state.practice = {
+        filter,
+        chapter,
+        queue,
+        index: idx,
+        selected: [],
+        confirmed: false,
+        lastCorrect: null,
+        selfRated: null,
+        showNote: false
+      };
+      savePracticeSession();
+    }
+
+    function savePracticeSession() {
+      safeSave(STORAGE_KEYS.PRACTICE_SESSION, {
+        filter: state.practice.filter,
+        chapter: state.practice.chapter,
+        queue: state.practice.queue,
+        index: state.practice.index
+      });
+    }
+
+    function restorePracticeSession() {
+      const saved = safeLoad(STORAGE_KEYS.PRACTICE_SESSION, null);
+      if (!saved || !Array.isArray(saved.queue) || saved.queue.length === 0) return false;
+      const validIds = new Set(state.dataset.questions.map(q => q.id));
+      const cleanQueue = saved.queue.filter(id => validIds.has(id));
+      if (cleanQueue.length === 0) return false;
+      state.practice = {
+        filter: saved.filter || 'all',
+        chapter: saved.chapter || '',
+        queue: cleanQueue,
+        index: Math.min(saved.index || 0, cleanQueue.length - 1),
+        selected: [],
+        confirmed: false,
+        lastCorrect: null,
+        selfRated: null,
+        showNote: false
+      };
+      return true;
+    }
+
+    function renderPractice(el) {
+      if (state.practice.queue.length === 0 && !restorePracticeSession()) {
+        startPractice(state.practice.filter, state.practice.chapter);
+      }
+
+      const filters = [
+        { id: 'all', label: 'Tất cả' },
+        { id: 'srs', label: 'Ôn thông minh (SRS)' },
+        { id: 'unstudied', label: 'Chưa học' },
+        { id: 'wrong', label: 'Câu sai' },
+        { id: 'favorite', label: 'Yêu thích' },
+        { id: 'hard', label: 'Câu khó' },
+        { id: 'needs_review', label: 'Cần xác minh' }
+      ];
+      const chapters = getChapters();
+
+      const filterBar = `<div class="card" style="padding:14px 16px;">
+        <div class="filter-scroll" style="margin-bottom:10px;">
+          ${filters.map(f => `<button class="pill ${state.practice.filter === f.id ? 'active' : ''}" data-pfilter="${f.id}">${f.label}</button>`).join('')}
+        </div>
+        <div class="row-between">
+          <select class="select" id="practice-chapter-sel" style="max-width:360px; min-height:40px; padding:6px 10px;">
+            <option value="">Tất cả các chương</option>
+            ${chapters.map(c => `<option value="${esc(c.name)}" ${state.practice.chapter === c.name ? 'selected' : ''}>${esc(c.name)} (${c.questions.length})</option>`).join('')}
+          </select>
+          <button class="btn btn-secondary btn-sm" id="btn-open-palette">Bảng số câu (${state.practice.queue.length})</button>
+        </div>
+      </div>`;
+
+      if (state.practice.queue.length === 0) {
+        el.innerHTML = `<div class="stack">
+          ${filterBar}
+          <div class="card empty-state">
+            <h3>Không có câu hỏi nào trong bộ lọc này</h3>
+            <p>Hãy thử chọn bộ lọc khác hoặc quay lại danh sách Tất cả.</p>
+            <button class="btn btn-primary" style="margin-top:14px;" id="btn-reset-pfilter">Xem tất cả câu hỏi</button>
+          </div>
+        </div>`;
+        bindPracticeFilterEvents();
+        document.getElementById('btn-reset-pfilter')?.addEventListener('click', () => {
+          startPractice('all', '');
+          renderPractice(el);
+        });
+        return;
+      }
+
+      const qId = state.practice.queue[state.practice.index];
+      const q = state.dataset.questions.find(x => x.id === qId);
+      const p = getQProgress(q.id);
+      const isMulti = q.correct_answers.length > 1;
+      const smartBadge = getSmartBadge(q);
+      const unverified = !isQuestionVerified(q);
+      const pct = Math.round(((state.practice.index + 1) / state.practice.queue.length) * 100);
+
+      const optionsHtml = q.options.map(opt => {
+        const isSelected = state.practice.selected.includes(opt.id);
+        const isCorrectOpt = q.correct_answers.includes(opt.id);
+        let cls = '';
+        if (!state.practice.confirmed) {
+          if (isSelected) cls = 'selected';
+        } else {
+          if (isCorrectOpt) cls = 'correct';
+          else if (isSelected && !isCorrectOpt) cls = 'wrong';
+        }
+        return `<button class="option-btn ${cls}" data-opt="${esc(opt.id)}" ${state.practice.confirmed ? 'disabled' : ''}>
+          <span class="option-key">${esc(opt.id)}</span>
+          <span class="option-text">${esc(opt.text)}</span>
+        </button>`;
+      }).join('');
+
+      let postConfirmHtml = '';
+      if (state.practice.confirmed) {
+        const corrText = q.correct_answers.join(', ');
+        postConfirmHtml = `
+          <div class="explanation-box ${state.practice.lastCorrect ? 'is-correct' : 'is-wrong'}">
+            <div class="explanation-title">
+              ${state.practice.lastCorrect ? '✓ Chính xác!' : `✗ Chưa chính xác — Đáp án đúng: ${esc(corrText)}`}
+            </div>
+            <div class="explanation-body">
+              ${q.explanation ? esc(q.explanation) : '<em>Câu hỏi này chưa có phần giải thích chi tiết trong tệp JSON.</em>'}
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <div class="card-subtitle" style="margin-bottom:6px; font-weight:600;">Đánh giá mức độ nhớ (điều chỉnh lịch ôn SRS):</div>
+            <div class="srs-rate-grid">
+              <button class="srs-btn ${state.practice.selfRated === 'forgot' ? 'active' : ''}" data-srs="forgot"><span>Quên</span><span class="card-subtitle">Ôn lại ngay</span></button>
+              <button class="srs-btn ${state.practice.selfRated === 'hard' ? 'active' : ''}" data-srs="hard"><span>Khó nhớ</span><span class="card-subtitle">Sớm hơn</span></button>
+              <button class="srs-btn ${state.practice.selfRated === 'good' ? 'active' : ''}" data-srs="good"><span>Nhớ tốt</span><span class="card-subtitle">Bình thường</span></button>
+              <button class="srs-btn ${state.practice.selfRated === 'easy' ? 'active' : ''}" data-srs="easy"><span>Rất dễ</span><span class="card-subtitle">Giãn lịch</span></button>
+            </div>
+          </div>`;
+      }
+
+      el.innerHTML = `<div class="stack">
+        ${filterBar}
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <span class="card-subtitle"><strong>Câu ${state.practice.index + 1} / ${state.practice.queue.length}</strong> (ID #${q.id})</span>
+            <div class="row">
+              <span class="badge ${smartBadge.cls}">${smartBadge.label}</span>
+              ${isMulti ? '<span class="badge badge-accent">Chọn nhiều đáp án</span>' : ''}
+            </div>
+          </div>
+          <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+          <div class="card-subtitle" style="margin-bottom:6px;">${esc(q.chapter)}</div>
+
+          ${unverified ? `<div class="banner banner-warning" style="margin-top:8px;">
+            <span><strong>Cảnh báo:</strong> Câu hỏi đang ở trạng thái cần kiểm tra lại (needs_review) — không tính vào điểm chính thức cho đến khi được xác minh.</span>
+            <button class="btn btn-secondary btn-sm" id="btn-verify-q">Xác minh câu này</button>
+          </div>` : ''}
+
+          <div class="q-text">${esc(q.question)}</div>
+
+          <div class="options-list">${optionsHtml}</div>
+
+          ${postConfirmHtml}
+
+          <div class="row-between" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+            <div class="row">
+              <button class="btn btn-secondary btn-sm" id="btn-star" style="${p.isFavorite ? 'color:var(--warning);border-color:var(--warning);' : ''}">
+                ${p.isFavorite ? '★ Đã thích' : '☆ Yêu thích'}
+              </button>
+              <button class="btn btn-secondary btn-sm" id="btn-hard" style="${p.isHard ? 'color:var(--danger);border-color:var(--danger);' : ''}">
+                ${p.isHard ? '⚑ Câu khó' : '⚐ Đánh dấu khó'}
+              </button>
+              <button class="btn btn-secondary btn-sm" id="btn-toggle-note">
+                ✎ Ghi chú ${p.note ? '(1)' : ''}
+              </button>
+              ${state.practice.confirmed ? '<button class="btn btn-secondary btn-sm" id="btn-retry-q">↺ Làm lại</button>' : ''}
+            </div>
+            <div class="row">
+              <button class="btn btn-secondary" id="btn-prev-q" ${state.practice.index === 0 ? 'disabled' : ''}>← Trước</button>
+              ${!state.practice.confirmed
+                ? `<button class="btn btn-primary" id="btn-confirm-q" ${state.practice.selected.length === 0 ? 'disabled' : ''}>Xác nhận đáp án</button>`
+                : `<button class="btn btn-primary" id="btn-next-q" ${state.practice.index >= state.practice.queue.length - 1 ? 'disabled' : ''}>Tiếp theo →</button>`
+              }
+            </div>
+          </div>
+
+          <div id="note-drawer" class="${state.practice.showNote ? '' : 'hidden'}" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+            <label class="card-subtitle" style="display:block; margin-bottom:6px; font-weight:600;">Ghi chú cá nhân (tự động lưu):</label>
+            <textarea class="textarea" id="practice-note-input" placeholder="Nhập mẹo ghi nhớ hoặc lưu ý cho câu hỏi này...">${esc(p.note)}</textarea>
+          </div>
+        </div>
+      </div>`;
+
+      bindPracticeFilterEvents();
+
+      // Option selection
+      el.querySelectorAll('[data-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.practice.confirmed) return;
+          const optId = btn.dataset.opt;
+          if (isMulti) {
+            if (state.practice.selected.includes(optId)) {
+              state.practice.selected = state.practice.selected.filter(x => x !== optId);
+            } else {
+              state.practice.selected.push(optId);
+            }
+          } else {
+            state.practice.selected = [optId];
+          }
+          renderPractice(el);
+        });
+      });
+
+      document.getElementById('btn-confirm-q')?.addEventListener('click', () => {
+        if (state.practice.selected.length === 0) return;
+        const ok = isExactMatch(state.practice.selected, q.correct_answers);
+        state.practice.confirmed = true;
+        state.practice.lastCorrect = ok;
+        recordAnswer(q, ok, 'practice');
+        renderNav();
+        renderPractice(el);
+      });
+
+      document.getElementById('btn-prev-q')?.addEventListener('click', () => movePractice(-1));
+      document.getElementById('btn-next-q')?.addEventListener('click', () => movePractice(1));
+      document.getElementById('btn-retry-q')?.addEventListener('click', () => {
+        state.practice.selected = [];
+        state.practice.confirmed = false;
+        state.practice.lastCorrect = null;
+        state.practice.selfRated = null;
+        renderPractice(el);
+      });
+
+      el.querySelectorAll('[data-srs]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applySrsSelfRating(q, btn.dataset.srs);
+          state.practice.selfRated = btn.dataset.srs;
+          showToast('Đã cập nhật lịch ôn tập SRS.');
+          renderPractice(el);
+        });
+      });
+
+      document.getElementById('btn-star')?.addEventListener('click', () => {
+        p.isFavorite = !p.isFavorite;
+        safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+        renderPractice(el);
+      });
+
+      document.getElementById('btn-hard')?.addEventListener('click', () => {
+        p.isHard = !p.isHard;
+        safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+        renderPractice(el);
+      });
+
+      document.getElementById('btn-toggle-note')?.addEventListener('click', () => {
+        state.practice.showNote = !state.practice.showNote;
+        document.getElementById('note-drawer').classList.toggle('hidden', !state.practice.showNote);
+      });
+
+      document.getElementById('practice-note-input')?.addEventListener('input', (e) => {
+        p.note = e.target.value;
+        safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+      });
+
+      document.getElementById('btn-verify-q')?.addEventListener('click', () => {
+        p.verifiedOverride = true;
+        safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+        showToast('Đã xác minh câu hỏi. Câu này sẽ được tính vào điểm chính thức.');
+        renderPractice(el);
+      });
+    }
+
+    function bindPracticeFilterEvents() {
+      document.querySelectorAll('[data-pfilter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          startPractice(btn.dataset.pfilter, state.practice.chapter);
+          renderPractice(document.getElementById('app-main'));
+        });
+      });
+      document.getElementById('practice-chapter-sel')?.addEventListener('change', (e) => {
+        startPractice(state.practice.filter, e.target.value);
+        renderPractice(document.getElementById('app-main'));
+      });
+      document.getElementById('btn-open-palette')?.addEventListener('click', openPracticePalette);
+    }
+
+    function movePractice(delta) {
+      const next = state.practice.index + delta;
+      if (next < 0 || next >= state.practice.queue.length) return;
+      state.practice.index = next;
+      state.practice.selected = [];
+      state.practice.confirmed = false;
+      state.practice.lastCorrect = null;
+      state.practice.selfRated = null;
+      state.practice.showNote = false;
+      savePracticeSession();
+      renderPractice(document.getElementById('app-main'));
+    }
+
+    function openPracticePalette() {
+      const cells = state.practice.queue.map((id, i) => {
+        const p = state.progress[id];
+        let cls = '';
+        if (i === state.practice.index) cls += ' current';
+        if (p && p.attempts > 0) {
+          cls += p.inWrongList ? ' wrong' : ' correct';
+        }
+        return `<button class="pal-cell ${cls}" data-jump="${i}">${i + 1}</button>`;
+      }).join('');
+      openModal('Bảng số câu hỏi', `<div class="palette-grid">${cells}</div>`);
+      document.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.practice.index = Number(btn.dataset.jump);
+          state.practice.selected = [];
+          state.practice.confirmed = false;
+          state.practice.lastCorrect = null;
+          state.practice.selfRated = null;
+          savePracticeSession();
+          closeModal();
+          renderPractice(document.getElementById('app-main'));
+        });
+      });
+    }
+
+    /* ==========================================================================
+       10. VIEW C: CHAPTERS MODE (HỌC THEO CHƯƠNG)
+       ========================================================================== */
+    function renderChapters(el) {
+      const chapters = getChapters();
+      const cards = chapters.map((ch, idx) => {
+        let studied = 0, mastered = 0, attempts = 0, correct = 0;
+        for (const q of ch.questions) {
+          const p = state.progress[q.id];
+          if (p && p.attempts > 0) {
+            studied++;
+            if (p.streak >= 2 && !p.inWrongList) mastered++;
+            if (isQuestionVerified(q)) {
+              attempts += p.attempts;
+              correct += p.correctCount;
+            }
+          }
+        }
+        const pct = Math.round((studied / ch.questions.length) * 100);
+        const acc = attempts > 0 ? Math.round((correct / attempts) * 100) + '%' : '—';
+        return `<div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div>
+              <h3 class="card-title">${esc(ch.name)}</h3>
+              <p class="card-subtitle" style="margin-top:2px;">${ch.questions.length} câu hỏi • Đã học: ${studied} • Nắm vững: ${mastered} • Chính xác: <strong>${acc}</strong></p>
+            </div>
+            <span class="badge ${pct === 100 ? 'badge-success' : 'badge-accent'}">${pct}%</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div></div>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" data-ch-practice="${idx}">Ôn tập chương</button>
+            <button class="btn btn-outline btn-sm" data-ch-exam="${idx}">Kiểm tra chương</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      el.innerHTML = `<div class="stack">${cards}</div>`;
+
+      el.querySelectorAll('[data-ch-practice]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ch = chapters[Number(btn.dataset.chPractice)];
+          startPractice('all', ch.name);
+          navigate('practice');
+        });
+      });
+
+      el.querySelectorAll('[data-ch-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ch = chapters[Number(btn.dataset.chExam)];
+          startExam({
+            chapters: [ch.name],
+            count: ch.questions.length,
+            shuffleQ: true,
+            shuffleO: true,
+            minutes: Math.max(10, Math.ceil(ch.questions.length * 0.8))
+          });
+          navigate('exam');
+        });
+      });
+    }
+
+    /* ==========================================================================
+       11. VIEW D: MOCK EXAM MODE (CHẾ ĐỘ KIỂM TRA)
+       ========================================================================== */
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startExam(cfg) {
+      let pool = state.dataset.questions.filter(q => cfg.chapters.includes(q.chapter));
+      if (pool.length === 0) {
+        showToast('Vui lòng chọn ít nhất một chương có câu hỏi.');
+        return;
+      }
+      if (cfg.shuffleQ) pool = shuffleArray(pool);
+      const count = Math.min(pool.length, Math.max(1, cfg.count));
+      const chosen = pool.slice(0, count).map(q => ({
+        ...q,
+        options: cfg.shuffleO ? shuffleArray(q.options) : [...q.options]
+      }));
+
+      const durationSec = cfg.minutes > 0 ? cfg.minutes * 60 : 0;
+      state.exam.active = {
+        questions: chosen,
+        answers: {},
+        flagged: {},
+        index: 0,
+        startTime: Date.now(),
+        durationSec,
+        remainingSec: durationSec,
+        scopeLabel: cfg.chapters.length === getChapters().length ? 'Toàn bộ tài liệu' : cfg.chapters.join(', ')
+      };
+      state.exam.result = null;
+      safeSave(STORAGE_KEYS.ACTIVE_EXAM, state.exam.active);
+      startExamTimer();
+    }
+
+    function startExamTimer() {
+      stopExamTimer();
+      if (!state.exam.active || state.exam.active.durationSec <= 0) return;
+      state.exam.timerId = setInterval(() => {
+        if (!state.exam.active) { stopExamTimer(); return; }
+        state.exam.active.remainingSec -= 1;
+        const timerEl = document.getElementById('exam-timer-val');
+        if (timerEl) timerEl.textContent = formatTime(state.exam.active.remainingSec);
+        if (state.exam.active.remainingSec % 5 === 0) {
+          safeSave(STORAGE_KEYS.ACTIVE_EXAM, state.exam.active);
+        }
+        if (state.exam.active.remainingSec <= 0) {
+          stopExamTimer();
+          showToast('Hết giờ làm bài! Hệ thống tự động nộp bài.');
+          submitExam();
+        }
+      }, 1000);
+    }
+
+    function stopExamTimer() {
+      if (state.exam.timerId) {
+        clearInterval(state.exam.timerId);
+        state.exam.timerId = null;
+      }
+    }
+
+    function submitExam() {
+      stopExamTimer();
+      const ex = state.exam.active;
+      if (!ex) return;
+      const timeSpentSec = Math.max(1, Math.round((Date.now() - ex.startTime) / 1000));
+
+      let correct = 0, wrong = 0, skipped = 0, excludedReview = 0;
+      const details = ex.questions.map(q => {
+        const userAns = ex.answers[q.id] || [];
+        const isCorrect = isExactMatch(userAns, q.correct_answers);
+        const verified = isQuestionVerified(q);
+
+        if (!verified) {
+          excludedReview++;
+        } else {
+          if (userAns.length === 0) skipped++;
+          else if (isCorrect) correct++;
+          else wrong++;
+          recordAnswer(q, isCorrect, 'exam');
+        }
+        return {
+          id: q.id,
+          question: q.question,
+          chapter: q.chapter,
+          options: q.options,
+          userAns,
+          correct_answers: q.correct_answers,
+          explanation: q.explanation,
+          isCorrect,
+          verified
+        };
+      });
+
+      const eligible = ex.questions.length - excludedReview;
+      const score10 = eligible > 0 ? +((correct / eligible) * 10).toFixed(2) : 0;
+      const accuracy = eligible > 0 ? Math.round((correct / eligible) * 100) : 0;
+
+      const summary = {
+        id: Date.now(),
+        date: Date.now(),
+        scopeLabel: ex.scopeLabel,
+        total: ex.questions.length,
+        eligible,
+        correct,
+        wrong,
+        skipped,
+        excludedReview,
+        score10,
+        accuracy,
+        timeSpentSec,
+        details
+      };
+
+      state.examHistory.unshift(summary);
+      if (state.examHistory.length > 50) state.examHistory.length = 50;
+      safeSave(STORAGE_KEYS.EXAMS, state.examHistory);
+      logActivity(`Hoàn thành bài kiểm tra: ${score10}/10 điểm (${correct}/${eligible} câu đúng)`);
+
+      state.exam.active = null;
+      state.exam.result = summary;
+      state.exam.resultFilter = 'all';
+      safeSave(STORAGE_KEYS.ACTIVE_EXAM, null);
+      renderNav();
+      if (state.view === 'exam') renderExam(document.getElementById('app-main'));
+    }
+
+    function renderExam(el) {
+      if (state.exam.active) {
+        renderActiveExam(el);
+      } else if (state.exam.result) {
+        renderExamResult(el);
+      } else {
+        renderExamSetup(el);
+      }
+    }
+
+    function renderExamSetup(el) {
+      const chapters = getChapters();
+      const total = state.dataset.questions.length;
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Thiết lập bài kiểm tra</h2>
+              <p class="card-subtitle">Không hiển thị đáp án trong quá trình làm bài. Tự động chấm điểm và giải thích khi nộp.</p>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div>
+              <div class="row-between" style="margin-bottom:8px;">
+                <strong>1. Phạm vi chương</strong>
+                <div class="row">
+                  <button class="btn btn-secondary btn-sm" id="ex-sel-all">Chọn tất cả</button>
+                  <button class="btn btn-secondary btn-sm" id="ex-sel-none">Bỏ chọn</button>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;">
+                ${chapters.map((c, i) => `
+                  <label class="chapter-check-item">
+                    <input type="checkbox" class="ex-ch-cb" value="${esc(c.name)}" checked />
+                    <span style="font-size:0.9rem;">${esc(c.name)} <span class="card-subtitle">(${c.questions.length})</span></span>
+                  </label>`).join('')}
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+              <div>
+                <label style="display:block; font-weight:600; margin-bottom:6px;">2. Số lượng câu hỏi</label>
+                <input type="number" class="input" id="ex-count" min="1" max="${total}" value="${Math.min(20, total)}" />
+                <div class="row" style="margin-top:8px;">
+                  ${[10, 20, 30, 50, total].filter((v, i, a) => v <= total && a.indexOf(v) === i).map(n =>
+                    `<button class="btn btn-secondary btn-sm ex-preset-n" data-n="${n}">${n === total ? 'Tất cả' : n}</button>`
+                  ).join('')}
+                </div>
+              </div>
+              <div>
+                <label style="display:block; font-weight:600; margin-bottom:6px;">3. Thời gian làm bài (phút, 0 = không giới hạn)</label>
+                <input type="number" class="input" id="ex-minutes" min="0" max="180" value="20" />
+                <div class="row" style="margin-top:8px;">
+                  ${[0, 15, 30, 45, 60].map(m =>
+                    `<button class="btn btn-secondary btn-sm ex-preset-m" data-m="${m}">${m === 0 ? 'Không giới hạn' : m + 'p'}</button>`
+                  ).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="row" style="gap:20px;">
+              <label class="row" style="cursor:pointer;"><input type="checkbox" id="ex-shuffle-q" checked style="width:18px;height:18px;accent-color:var(--accent);" /> Trộn thứ tự câu hỏi</label>
+              <label class="row" style="cursor:pointer;"><input type="checkbox" id="ex-shuffle-o" checked style="width:18px;height:18px;accent-color:var(--accent);" /> Trộn thứ tự phương án</label>
+            </div>
+
+            <div>
+              <button class="btn btn-primary" id="ex-start-btn" style="min-width:200px;">Bắt đầu làm bài</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+      document.getElementById('ex-sel-all').addEventListener('click', () => {
+        el.querySelectorAll('.ex-ch-cb').forEach(cb => cb.checked = true);
+      });
+      document.getElementById('ex-sel-none').addEventListener('click', () => {
+        el.querySelectorAll('.ex-ch-cb').forEach(cb => cb.checked = false);
+      });
+      el.querySelectorAll('.ex-preset-n').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('ex-count').value = b.dataset.n;
+      }));
+      el.querySelectorAll('.ex-preset-m').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('ex-minutes').value = b.dataset.m;
+      }));
+      document.getElementById('ex-start-btn').addEventListener('click', () => {
+        const selectedChapters = Array.from(el.querySelectorAll('.ex-ch-cb:checked')).map(cb => cb.value);
+        if (selectedChapters.length === 0) {
+          showToast('Hãy chọn ít nhất 1 chương để kiểm tra.');
+          return;
+        }
+        startExam({
+          chapters: selectedChapters,
+          count: Number(document.getElementById('ex-count').value) || 20,
+          minutes: Math.max(0, Number(document.getElementById('ex-minutes').value) || 0),
+          shuffleQ: document.getElementById('ex-shuffle-q').checked,
+          shuffleO: document.getElementById('ex-shuffle-o').checked
+        });
+        renderExam(el);
+      });
+    }
+
+    function renderActiveExam(el) {
+      const ex = state.exam.active;
+      const q = ex.questions[ex.index];
+      const userAns = ex.answers[q.id] || [];
+      const isMulti = q.correct_answers.length > 1;
+      const isFlagged = Boolean(ex.flagged[q.id]);
+      const answeredCount = Object.values(ex.answers).filter(a => a && a.length > 0).length;
+
+      el.innerHTML = `<div class="stack">
+        <div class="card" style="padding:14px 16px;">
+          <div class="row-between">
+            <div class="row">
+              <span class="badge badge-accent">Câu ${ex.index + 1}/${ex.questions.length}</span>
+              <span class="card-subtitle">Đã làm: <strong>${answeredCount}/${ex.questions.length}</strong></span>
+            </div>
+            <div class="row">
+              ${ex.durationSec > 0 ? `<span class="badge badge-warning" style="font-size:0.9rem;">⏱ <span id="exam-timer-val">${formatTime(ex.remainingSec)}</span></span>` : '<span class="badge badge-neutral">Không giới hạn</span>'}
+              <button class="btn btn-secondary btn-sm" id="ex-palette-btn">Bảng câu</button>
+              <button class="btn btn-primary btn-sm" id="ex-submit-btn">Nộp bài</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span class="card-subtitle">${esc(q.chapter)}</span>
+            <div class="row">
+              ${isMulti ? '<span class="badge badge-accent">Chọn nhiều đáp án</span>' : ''}
+              ${!isQuestionVerified(q) ? '<span class="badge badge-warning">needs_review (không tính điểm)</span>' : ''}
+            </div>
+          </div>
+
+          <div class="q-text">${esc(q.question)}</div>
+
+          <div class="options-list">
+            ${q.options.map(opt => {
+              const sel = userAns.includes(opt.id);
+              return `<button class="option-btn ${sel ? 'selected' : ''}" data-ex-opt="${esc(opt.id)}">
+                <span class="option-key">${esc(opt.id)}</span>
+                <span class="option-text">${esc(opt.text)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+
+          <div class="row-between" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary btn-sm" id="ex-flag-btn" style="${isFlagged ? 'color:var(--warning);border-color:var(--warning);' : ''}">
+              ${isFlagged ? '⚑ Đã đánh dấu xem lại' : '⚐ Đánh dấu xem lại'}
+            </button>
+            <div class="row">
+              <button class="btn btn-secondary" id="ex-prev" ${ex.index === 0 ? 'disabled' : ''}>← Câu trước</button>
+              <button class="btn btn-primary" id="ex-next" ${ex.index >= ex.questions.length - 1 ? 'disabled' : ''}>Câu tiếp →</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+      el.querySelectorAll('[data-ex-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const optId = btn.dataset.exOpt;
+          let cur = ex.answers[q.id] ? [...ex.answers[q.id]] : [];
+          if (isMulti) {
+            cur = cur.includes(optId) ? cur.filter(x => x !== optId) : [...cur, optId];
+          } else {
+            cur = [optId];
+          }
+          ex.answers[q.id] = cur;
+          safeSave(STORAGE_KEYS.ACTIVE_EXAM, ex);
+          renderActiveExam(el);
+        });
+      });
+
+      document.getElementById('ex-flag-btn').addEventListener('click', () => {
+        ex.flagged[q.id] = !ex.flagged[q.id];
+        safeSave(STORAGE_KEYS.ACTIVE_EXAM, ex);
+        renderActiveExam(el);
+      });
+
+      document.getElementById('ex-prev').addEventListener('click', () => {
+        if (ex.index > 0) { ex.index--; safeSave(STORAGE_KEYS.ACTIVE_EXAM, ex); renderActiveExam(el); }
+      });
+      document.getElementById('ex-next').addEventListener('click', () => {
+        if (ex.index < ex.questions.length - 1) { ex.index++; safeSave(STORAGE_KEYS.ACTIVE_EXAM, ex); renderActiveExam(el); }
+      });
+
+      document.getElementById('ex-palette-btn').addEventListener('click', () => {
+        const cells = ex.questions.map((item, i) => {
+          const ans = ex.answers[item.id] && ex.answers[item.id].length > 0;
+          const flg = ex.flagged[item.id];
+          return `<button class="pal-cell ${i === ex.index ? 'current' : ''} ${ans ? 'answered' : ''} ${flg ? 'flagged' : ''}" data-ex-jump="${i}">${i + 1}</button>`;
+        }).join('');
+        openModal('Bảng câu hỏi kiểm tra', `<div class="palette-grid">${cells}</div>`);
+        document.querySelectorAll('[data-ex-jump]').forEach(b => {
+          b.addEventListener('click', () => {
+            ex.index = Number(b.dataset.exJump);
+            safeSave(STORAGE_KEYS.ACTIVE_EXAM, ex);
+            closeModal();
+            renderActiveExam(el);
+          });
+        });
+      });
+
+      document.getElementById('ex-submit-btn').addEventListener('click', () => {
+        const unanswered = ex.questions.length - answeredCount;
+        const msg = unanswered > 0
+          ? `Bạn còn <strong>${unanswered}</strong> câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
+          : 'Bạn đã trả lời toàn bộ câu hỏi. Xác nhận nộp bài?';
+        openModal('Xác nhận nộp bài', `<p>${msg}</p>`, `
+          <button class="btn btn-secondary" id="m-cancel">Tiếp tục làm</button>
+          <button class="btn btn-primary" id="m-confirm">Nộp bài ngay</button>
+        `);
+        document.getElementById('m-cancel').addEventListener('click', closeModal);
+        document.getElementById('m-confirm').addEventListener('click', () => {
+          closeModal();
+          submitExam();
+        });
+      });
+    }
+
+    function renderExamResult(el) {
+      const r = state.exam.result;
+      const list = state.exam.resultFilter === 'wrong'
+        ? r.details.filter(d => !d.isCorrect)
+        : r.details;
+
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:16px;">
+            <div>
+              <h2 class="card-title">Kết quả bài kiểm tra</h2>
+              <p class="card-subtitle">${esc(r.scopeLabel)} • ${formatDateTime(r.date)}</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="res-new-exam">Làm bài kiểm tra mới</button>
+          </div>
+          <div class="grid-kpi">
+            <div class="kpi-card"><span class="kpi-label">Điểm số (thang 10)</span><span class="kpi-val" style="color:var(--accent)">${r.score10}</span></div>
+            <div class="kpi-card"><span class="kpi-label">Tỷ lệ chính xác</span><span class="kpi-val" style="color:var(--success)">${r.accuracy}%</span></div>
+            <div class="kpi-card"><span class="kpi-label">Đúng / Sai / Bỏ qua</span><span class="kpi-val" style="font-size:1.2rem;">${r.correct} / ${r.wrong} / ${r.skipped}</span></div>
+            <div class="kpi-card"><span class="kpi-label">Thời gian làm bài</span><span class="kpi-val" style="font-size:1.25rem;">${formatTime(r.timeSpentSec)}</span></div>
+          </div>
+          ${r.excludedReview > 0 ? `<div class="banner banner-warning" style="margin-top:14px; margin-bottom:0;">Có ${r.excludedReview} câu ở trạng thái needs_review không được tính vào điểm chính thức.</div>` : ''}
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:14px;">
+            <h3 class="card-title">Chi tiết đáp án & Giải thích</h3>
+            <div class="row">
+              <button class="pill ${state.exam.resultFilter === 'all' ? 'active' : ''}" data-rfilt="all">Tất cả (${r.details.length})</button>
+              <button class="pill ${state.exam.resultFilter === 'wrong' ? 'active' : ''}" data-rfilt="wrong">Chỉ câu sai (${r.details.filter(d => !d.isCorrect).length})</button>
+            </div>
+          </div>
+
+          <div class="stack">
+            ${list.length === 0 ? '<div class="empty-state"><p>Xuất sắc! Bạn không sai câu nào.</p></div>' : list.map((d, idx) => `
+              <div style="padding:16px; border:1px solid var(--border); border-radius:var(--radius-md);">
+                <div class="row-between" style="margin-bottom:8px;">
+                  <span class="badge ${d.isCorrect ? 'badge-success' : 'badge-danger'}">${d.isCorrect ? '✓ Đúng' : '✗ Sai'} • ID #${d.id}</span>
+                  <span class="card-subtitle">${esc(d.chapter)}</span>
+                </div>
+                <p style="font-weight:600; margin-bottom:10px;">${esc(d.question)}</p>
+                <p style="font-size:0.9rem; margin-bottom:4px;">Bạn chọn: <strong>${d.userAns.length ? esc(d.userAns.join(', ')) : 'Chưa trả lời'}</strong></p>
+                <p style="font-size:0.9rem; color:var(--success); margin-bottom:8px;">Đáp án đúng: <strong>${esc(d.correct_answers.join(', '))}</strong></p>
+                <div class="explanation-box" style="margin-top:8px;">
+                  <div class="explanation-body">${d.explanation ? esc(d.explanation) : '<em>Không có giải thích.</em>'}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>`;
+
+      document.getElementById('res-new-exam').addEventListener('click', () => {
+        state.exam.result = null;
+        renderExam(el);
+      });
+      el.querySelectorAll('[data-rfilt]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.exam.resultFilter = b.dataset.rfilt;
+          renderExamResult(el);
+        });
+      });
+    }
+
+    /* ==========================================================================
+       12. VIEW E: MISTAKE REVIEW (ÔN CÂU SAI)
+       ========================================================================== */
+    function renderMistakes(el) {
+      const wrongList = state.dataset.questions
+        .filter(q => state.progress[q.id]?.inWrongList)
+        .sort((a, b) => (state.progress[b.id]?.wrongCount || 0) - (state.progress[a.id]?.wrongCount || 0));
+
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h2 class="card-title">Danh sách câu sai cần ôn lại (${wrongList.length})</h2>
+              <p class="card-subtitle" style="margin-top:4px;">Quy tắc nắm vững: Trả lời đúng liên tiếp 2 lần sẽ tự động đưa câu hỏi ra khỏi danh sách ưu tiên.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-practice-wrong" ${wrongList.length === 0 ? 'disabled' : ''}>Bắt đầu ôn toàn bộ câu sai</button>
+          </div>
+        </div>
+
+        ${wrongList.length === 0
+          ? `<div class="card empty-state"><h3>Tuyệt vời! Hiện không có câu sai nào cần ôn lại.</h3><p>Các câu trả lời sai trong chế độ Ôn tập hoặc Kiểm tra sẽ tự động xuất hiện tại đây.</p></div>`
+          : wrongList.map(q => {
+              const p = state.progress[q.id];
+              return `<div class="card">
+                <div class="row-between" style="margin-bottom:8px;">
+                  <span class="badge badge-danger">Sai ${p.wrongCount} lần • Đúng ${p.correctCount} lần • Chuỗi đúng: ${p.streak}/2</span>
+                  <span class="card-subtitle">${esc(q.chapter)}</span>
+                </div>
+                <p style="font-weight:600; margin-bottom:12px;">${esc(q.question)}</p>
+                <div class="row">
+                  <button class="btn btn-primary btn-sm" data-m-go="${q.id}">Ôn ngay câu này</button>
+                  <button class="btn btn-secondary btn-sm" data-m-master="${q.id}">✓ Đánh dấu đã nắm vững</button>
+                </div>
+              </div>`;
+            }).join('')
+        }
+      </div>`;
+
+      document.getElementById('btn-practice-wrong')?.addEventListener('click', () => {
+        startPractice('wrong', '');
+        navigate('practice');
+      });
+
+      el.querySelectorAll('[data-m-go]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = Number(b.dataset.mGo);
+          startPractice('wrong', '', isNaN(id) ? b.dataset.mGo : id);
+          navigate('practice');
+        });
+      });
+
+      el.querySelectorAll('[data-m-master]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = isNaN(Number(b.dataset.mMaster)) ? b.dataset.mMaster : Number(b.dataset.mMaster);
+          const p = getQProgress(id);
+          p.inWrongList = false;
+          p.streak = Math.max(2, p.streak);
+          safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+          showToast('Đã đưa câu hỏi ra khỏi danh sách câu sai.');
+          renderNav();
+          renderMistakes(el);
+        });
+      });
+    }
+
+    /* ==========================================================================
+       13. VIEW F: BOOKMARKS & NOTES (ĐÁNH DẤU & GHI CHÚ)
+       ========================================================================== */
+    function renderBookmarks(el) {
+      const tab = state.bookmarks.tab;
+      const qStr = state.bookmarks.search.trim().toLowerCase();
+
+      let list = state.dataset.questions.filter(q => {
+        const p = state.progress[q.id];
+        if (tab === 'favorite') return p?.isFavorite;
+        if (tab === 'hard') return p?.isHard;
+        if (tab === 'note') return p?.note && p.note.trim().length > 0;
+        if (tab === 'needs_review') return q.status === 'needs_review';
+        return false;
+      });
+
+      if (qStr) {
+        list = list.filter(q =>
+          q.question.toLowerCase().includes(qStr) ||
+          (state.progress[q.id]?.note || '').toLowerCase().includes(qStr)
+        );
+      }
+
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div class="filter-scroll">
+              <button class="pill ${tab === 'favorite' ? 'active' : ''}" data-btab="favorite">Yêu thích</button>
+              <button class="pill ${tab === 'hard' ? 'active' : ''}" data-btab="hard">Câu khó</button>
+              <button class="pill ${tab === 'note' ? 'active' : ''}" data-btab="note">Có ghi chú</button>
+              <button class="pill ${tab === 'needs_review' ? 'active' : ''}" data-btab="needs_review">Cần xác minh</button>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-practice-bmarks" ${list.length === 0 ? 'disabled' : ''}>Ôn tập danh sách này</button>
+          </div>
+          <input type="search" class="input" id="bm-search" placeholder="Tìm kiếm nội dung câu hỏi hoặc ghi chú..." value="${esc(state.bookmarks.search)}" />
+        </div>
+
+        ${list.length === 0
+          ? `<div class="card empty-state"><p>Không có câu hỏi nào trong mục này.</p></div>`
+          : list.map(q => {
+              const p = getQProgress(q.id);
+              const expOpen = Boolean(state.bookmarks.expandedIds[q.id]);
+              return `<div class="card">
+                <div class="row-between" style="margin-bottom:6px;">
+                  <span class="card-subtitle">${esc(q.chapter)} • ID #${q.id}</span>
+                  <div class="row">
+                    <button class="btn btn-secondary btn-sm" data-bm-exp="${q.id}">${expOpen ? 'Ẩn đáp án' : 'Xem đáp án'}</button>
+                    <button class="btn btn-primary btn-sm" data-bm-go="${q.id}">Ôn câu này</button>
+                  </div>
+                </div>
+                <p style="font-weight:600; margin-bottom:10px;">${esc(q.question)}</p>
+                ${expOpen ? `<div class="explanation-box" style="margin-bottom:12px;">
+                  <div class="explanation-title">Đáp án đúng: ${esc(q.correct_answers.join(', '))}</div>
+                  <div class="explanation-body">${esc(q.explanation)}</div>
+                </div>` : ''}
+                <textarea class="textarea" data-bm-note="${q.id}" placeholder="Thêm ghi chú cá nhân...">${esc(p.note)}</textarea>
+              </div>`;
+            }).join('')
+        }
+      </div>`;
+
+      el.querySelectorAll('[data-btab]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.bookmarks.tab = b.dataset.btab;
+          renderBookmarks(el);
+        });
+      });
+
+      document.getElementById('bm-search').addEventListener('input', (e) => {
+        state.bookmarks.search = e.target.value;
+        renderBookmarks(el);
+      });
+
+      document.getElementById('btn-practice-bmarks')?.addEventListener('click', () => {
+        state.practice = {
+          filter: tab === 'note' ? 'all' : tab,
+          chapter: '',
+          queue: list.map(q => q.id),
+          index: 0,
+          selected: [],
+          confirmed: false,
+          lastCorrect: null,
+          selfRated: null,
+          showNote: false
+        };
+        savePracticeSession();
+        navigate('practice');
+      });
+
+      el.querySelectorAll('[data-bm-exp]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.bookmarks.expandedIds[b.dataset.bmExp] = !state.bookmarks.expandedIds[b.dataset.bmExp];
+          renderBookmarks(el);
+        });
+      });
+
+      el.querySelectorAll('[data-bm-go]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = isNaN(Number(b.dataset.bmGo)) ? b.dataset.bmGo : Number(b.dataset.bmGo);
+          startPractice('all', '', id);
+          navigate('practice');
+        });
+      });
+
+      el.querySelectorAll('[data-bm-note]').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const id = isNaN(Number(ta.dataset.bmNote)) ? ta.dataset.bmNote : Number(ta.dataset.bmNote);
+          getQProgress(id).note = e.target.value;
+          safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+        });
+      });
+    }
+
+    /* ==========================================================================
+       14. VIEW G: ANALYTICS (THỐNG KÊ THỰC TẾ)
+       ========================================================================== */
+    function renderStats(el) {
+      const qs = state.dataset.questions;
+      const stats = computeOverviewStats();
+      const chapters = getChapters();
+
+      // Mastery distribution
+      let mNew = 0, mLearning = 0, mWrong = 0, mMastered = 0;
+      for (const q of qs) {
+        const p = state.progress[q.id];
+        if (!p || p.attempts === 0) mNew++;
+        else if (p.inWrongList) mWrong++;
+        else if (p.streak >= 2) mMastered++;
+        else mLearning++;
+      }
+      const total = Math.max(1, qs.length);
+
+      // Daily chart (pure SVG, real data only)
+      const days = Object.entries(state.dailyStats).sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
+      let svgChart = '<div class="empty-state" style="padding:24px;"><p>Chưa có dữ liệu học theo ngày. Hãy trả lời câu hỏi để bắt đầu ghi nhận biểu đồ tiến bộ.</p></div>';
+      if (days.length > 0) {
+        const w = 600, h = 180, pad = 30;
+        const step = days.length > 1 ? (w - pad * 2) / (days.length - 1) : 0;
+        const pts = days.map(([d, v], i) => {
+          const acc = v.answered > 0 ? Math.round((v.correct / v.answered) * 100) : 0;
+          const x = days.length === 1 ? w / 2 : pad + i * step;
+          const y = h - pad - (acc / 100) * (h - pad * 2);
+          return { x, y, d: d.slice(5), acc, ans: v.answered };
+        });
+        const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+        svgChart = `<svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; max-height:220px;">
+          <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}" stroke="var(--border)" stroke-dasharray="4"/>
+          ${pts.length > 1 ? `<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${poly}"/>` : ''}
+          ${pts.map(p => `
+            <circle cx="${p.x}" cy="${p.y}" r="5" fill="var(--accent)"/>
+            <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="11" fill="var(--text-primary)" font-weight="600">${p.acc}%</text>
+            <text x="${p.x}" y="${h - 10}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${p.d}</text>
+          `).join('')}
+        </svg>`;
+      }
+
+      // Top missed questions
+      const topMissed = qs
+        .filter(q => state.progress[q.id]?.wrongCount > 0)
+        .sort((a, b) => state.progress[b.id].wrongCount - state.progress[a.id].wrongCount)
+        .slice(0, 10);
+
+      el.innerHTML = `<div class="stack">
+        <div class="grid-kpi">
+          <div class="kpi-card"><span class="kpi-label">Đã trả lời</span><span class="kpi-val">${stats.studied}/${stats.total}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Chính xác tổng thể</span><span class="kpi-val" style="color:var(--success)">${stats.accuracy !== null ? stats.accuracy + '%' : '—'}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Đã nắm vững</span><span class="kpi-val" style="color:var(--teal)">${mMastered}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Bài kiểm tra đã làm</span><span class="kpi-val">${state.examHistory.length}</span></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Phân bổ mức độ ghi nhớ</h3>
+          <div class="stacked-bar">
+            <div style="width:${(mMastered/total)*100}%; background:var(--success);" title="Đã nắm vững"></div>
+            <div style="width:${(mLearning/total)*100}%; background:var(--accent);" title="Đang học"></div>
+            <div style="width:${(mWrong/total)*100}%; background:var(--danger);" title="Hay sai"></div>
+            <div style="width:${(mNew/total)*100}%; background:var(--border-strong);" title="Chưa học"></div>
+          </div>
+          <div class="row" style="font-size:0.85rem;">
+            <span class="badge badge-success">Nắm vững: ${mMastered}</span>
+            <span class="badge badge-accent">Đang học: ${mLearning}</span>
+            <span class="badge badge-danger">Cần ôn sai: ${mWrong}</span>
+            <span class="badge badge-neutral">Chưa học: ${mNew}</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:10px;">Sự tiến bộ theo thời gian (Tỷ lệ chính xác theo ngày)</h3>
+          ${svgChart}
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">Tỷ lệ chính xác theo chương</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Chương</th><th>Đã học</th><th>Chính xác</th></tr></thead>
+              <tbody>
+                ${chapters.map(ch => {
+                  let st = 0, att = 0, cor = 0;
+                  for (const q of ch.questions) {
+                    const p = state.progress[q.id];
+                    if (p && p.attempts > 0) {
+                      st++;
+                      if (isQuestionVerified(q)) { att += p.attempts; cor += p.correctCount; }
+                    }
+                  }
+                  const acc = att > 0 ? Math.round((cor / att) * 100) + '%' : '—';
+                  return `<tr><td>${esc(ch.name)}</td><td>${st}/${ch.questions.length}</td><td><strong>${acc}</strong></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">Top câu hỏi thường xuyên trả lời sai</h3>
+          ${topMissed.length === 0 ? '<p class="card-subtitle">Chưa có câu hỏi nào bị trả lời sai.</p>' : `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Câu hỏi</th><th>Sai / Đúng</th><th>Hành động</th></tr></thead>
+                <tbody>
+                  ${topMissed.map(q => {
+                    const p = state.progress[q.id];
+                    return `<tr>
+                      <td>${esc(q.question.slice(0, 90))}${q.question.length > 90 ? '...' : ''}</td>
+                      <td><span style="color:var(--danger);font-weight:700;">${p.wrongCount}</span> / ${p.correctCount}</td>
+                      <td><button class="btn btn-secondary btn-sm" data-st-go="${q.id}">Ôn ngay</button></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">Lịch sử các bài kiểm tra</h3>
+          ${state.examHistory.length === 0 ? '<p class="card-subtitle">Chưa có bài kiểm tra nào được hoàn thành.</p>' : `
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ngày</th><th>Phạm vi</th><th>Điểm</th><th>Chính xác</th><th>Thời gian</th></tr></thead>
+                <tbody>
+                  ${state.examHistory.map(h => `<tr>
+                    <td>${formatDateTime(h.date)}</td>
+                    <td>${esc(h.scopeLabel)}</td>
+                    <td><strong>${h.score10}/10</strong></td>
+                    <td>${h.accuracy}% (${h.correct}/${h.eligible})</td>
+                    <td>${formatTime(h.timeSpentSec)}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>`;
+
+      el.querySelectorAll('[data-st-go]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = isNaN(Number(b.dataset.stGo)) ? b.dataset.stGo : Number(b.dataset.stGo);
+          startPractice('all', '', id);
+          navigate('practice');
+        });
+      });
+    }
+
+    /* ==========================================================================
+       15. VIEW H: DATA & SETTINGS (NHẬP/XUẤT JSON & SAO LƯU)
+       ========================================================================== */
+    function renderSettings(el) {
+      el.innerHTML = `<div class="stack">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Nhập bộ câu hỏi JSON mới</h2>
+              <p class="card-subtitle">Tự động kiểm tra cấu trúc JSON và giữ nguyên tiến độ học của các câu hỏi có cùng ID.</p>
+            </div>
+          </div>
+          <div class="stack">
+            <div>
+              <label style="display:block; font-weight:600; margin-bottom:6px;">Cách 1: Tải lên tệp .json từ thiết bị</label>
+              <input type="file" accept=".json,application/json" id="json-file-input" class="input" style="padding:8px;" />
+            </div>
+            <div>
+              <label style="display:block; font-weight:600; margin-bottom:6px;">Cách 2: Dán nội dung JSON trực tiếp</label>
+              <textarea class="textarea" id="json-paste-input" placeholder='{"title": "...", "questions": [...]}'></textarea>
+            </div>
+            <div id="json-import-feedback"></div>
+            <div class="row">
+              <button class="btn btn-primary" id="btn-import-paste">Kiểm tra & Nhập JSON</button>
+              <button class="btn btn-secondary" id="btn-restore-default">Khôi phục bộ đề mặc định (DS01A - 89 câu)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:6px;">Sao lưu & Khôi phục tiến độ học tập</h2>
+          <p class="card-subtitle" style="margin-bottom:14px;">Toàn bộ tiến độ, SRS, câu sai, đánh dấu, ghi chú và lịch sử kiểm tra chỉ lưu cục bộ trên thiết bị này.</p>
+          <div class="row">
+            <button class="btn btn-primary" id="btn-export-backup">Xuất dữ liệu tiến độ (.json)</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              Nhập tệp sao lưu (.json)
+              <input type="file" accept=".json,application/json" id="backup-file-input" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:var(--danger-border);">
+          <h2 class="card-title" style="color:var(--danger); margin-bottom:6px;">Vùng nguy hiểm</h2>
+          <p class="card-subtitle" style="margin-bottom:14px;">Xóa toàn bộ tiến độ học tập, lịch sử kiểm tra, ghi chú và đặt lại ứng dụng về trạng thái ban đầu.</p>
+          <button class="btn btn-danger" id="btn-reset-all">Xóa toàn bộ dữ liệu học tập</button>
+        </div>
+      </div>`;
+
+      const fb = document.getElementById('json-import-feedback');
+
+      function handleJsonImportText(text) {
+        const res = validateDatasetJson(text);
+        if (!res.ok) {
+          fb.innerHTML = `<div class="banner banner-danger" style="margin:0;">${esc(res.error)}</div>`;
+          return;
+        }
+        const info = applyImportedDataset(res.data, res.needsReviewCount);
+        fb.innerHTML = `<div class="banner banner-success" style="margin:0;">
+          Nhập thành công <strong>${info.total}</strong> câu hỏi! Giữ nguyên tiến độ của <strong>${info.preserved}</strong> câu.
+          ${info.needsReviewCount > 0 ? `Có <strong>${info.needsReviewCount}</strong> câu ở trạng thái needs_review.` : ''}
+        </div>`;
+      }
+
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => handleJsonImportText(String(reader.result || ''));
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-import-paste').addEventListener('click', () => {
+        const txt = document.getElementById('json-paste-input').value.trim();
+        if (!txt) {
+          fb.innerHTML = `<div class="banner banner-warning" style="margin:0;">Vui lòng dán nội dung JSON trước khi nhập.</div>`;
+          return;
+        }
+        handleJsonImportText(txt);
+      });
+
+      document.getElementById('btn-restore-default').addEventListener('click', () => {
+        applyImportedDataset(DEFAULT_DATASET, 0);
+        fb.innerHTML = `<div class="banner banner-success" style="margin:0;">Đã khôi phục bộ đề mặc định (DS01A — 89 câu hỏi).</div>`;
+      });
+
+      document.getElementById('btn-export-backup').addEventListener('click', () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          progress: state.progress,
+          examHistory: state.examHistory,
+          activity: state.activity,
+          dailyStats: state.dailyStats,
+          settings: state.settings
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tien-do-hoc-tap-${todayKey()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất tệp sao lưu tiến độ.');
+      });
+
+      document.getElementById('backup-file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || ''));
+            if (!data || typeof data.progress !== 'object') throw new Error('Tệp sao lưu không đúng định dạng.');
+            state.progress = data.progress || {};
+            state.examHistory = Array.isArray(data.examHistory) ? data.examHistory : [];
+            state.activity = Array.isArray(data.activity) ? data.activity : [];
+            state.dailyStats = data.dailyStats || {};
+            safeSave(STORAGE_KEYS.PROGRESS, state.progress);
+            safeSave(STORAGE_KEYS.EXAMS, state.examHistory);
+            safeSave(STORAGE_KEYS.ACTIVITY, state.activity);
+            safeSave(STORAGE_KEYS.DAILY, state.dailyStats);
+            renderNav();
+            showToast('Đã khôi phục dữ liệu sao lưu thành công!');
+          } catch (err) {
+            showToast(`Lỗi nhập sao lưu: ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        openModal('Xác nhận xóa toàn bộ dữ liệu', '<p>Hành động này sẽ xóa vĩnh viễn toàn bộ tiến độ học tập, câu sai, ghi chú và lịch sử kiểm tra trên thiết bị này. Bạn có chắc chắn không?</p>', `
+          <button class="btn btn-secondary" id="m-cancel-r">Hủy</button>
+          <button class="btn btn-danger" id="m-confirm-r">Xóa toàn bộ</button>
+        `);
+        document.getElementById('m-cancel-r').addEventListener('click', closeModal);
+        document.getElementById('m-confirm-r').addEventListener('click', () => {
+          stopExamTimer();
+          Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+          state.dataset = DEFAULT_DATASET;
+          state.progress = {};
+          state.examHistory = [];
+          state.activity = [];
+          state.dailyStats = {};
+          state.exam.active = null;
+          state.exam.result = null;
+          state.practice.queue = [];
+          closeModal();
+          renderNav();
+          showToast('Đã xóa toàn bộ dữ liệu học tập.');
+          navigate('dashboard');
+        });
+      });
+    }
+
+    /* ==========================================================================
+       16. KEYBOARD SHORTCUTS & INITIALIZATION
+       ========================================================================== */
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'practice') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (document.getElementById('modal-backdrop').classList.contains('open')) return;
+
+      if (e.key === 'ArrowRight') { movePractice(1); }
+      else if (e.key === 'ArrowLeft') { movePractice(-1); }
+      else if (e.key === 'Enter') {
+        const confirmBtn = document.getElementById('btn-confirm-q');
+        const nextBtn = document.getElementById('btn-next-q');
+        if (confirmBtn && !confirmBtn.disabled) confirmBtn.click();
+        else if (nextBtn && !nextBtn.disabled) nextBtn.click();
+      } else {
+        const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+        const idx = keyMap[e.key.toLowerCase()];
+        if (idx !== undefined && !state.practice.confirmed) {
+          const btns = document.querySelectorAll('[data-opt]');
+          if (btns[idx]) btns[idx].click();
+        }
+      }
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      applyTheme(state.settings.theme === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('btn-open-data').addEventListener('click', () => navigate('settings'));
+
+    function initApp() {
+      state.dataset = safeLoad(STORAGE_KEYS.DATASET, null) || DEFAULT_DATASET;
+      state.progress = safeLoad(STORAGE_KEYS.PROGRESS, {});
+      state.examHistory = safeLoad(STORAGE_KEYS.EXAMS, []);
+      state.activity = safeLoad(STORAGE_KEYS.ACTIVITY, []);
+      state.dailyStats = safeLoad(STORAGE_KEYS.DAILY, {});
+      state.settings = safeLoad(STORAGE_KEYS.SETTINGS, { theme: 'light' });
+
+      const savedExam = safeLoad(STORAGE_KEYS.ACTIVE_EXAM, null);
+      if (savedExam && Array.isArray(savedExam.questions) && savedExam.questions.length > 0) {
+        state.exam.active = savedExam;
+        if (savedExam.durationSec > 0 && savedExam.remainingSec > 0) {
+          startExamTimer();
+        }
+      }
+
+      applyTheme(state.settings.theme || 'light');
+      renderNav();
+      renderView();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
